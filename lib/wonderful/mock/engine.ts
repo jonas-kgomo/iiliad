@@ -104,8 +104,14 @@ export async function* runMockTurn(req: ChatRequest): AsyncGenerator<ChatStreamC
   if (parsed.flexible && !next.startDate) {
     next.startDate = nextFriday(addDays(today, 21));
     next.flexibleDates = true;
-    const days = parsed.days ?? 5;
+    const days = parsed.days ?? prev.tripDays ?? 5;
     next.endDate = addDays(next.startDate, days - 1);
+  }
+  // remember a stated duration until dates are chosen
+  if (parsed.days && !next.startDate) next.tripDays = parsed.days;
+  // dates given without a length → reuse a duration mentioned earlier
+  if (parsed.prefs.startDate && !parsed.days && prev.tripDays && !parsed.prefs.endDate) {
+    next.endDate = addDays(parsed.prefs.startDate, prev.tripDays - 1);
   }
   if (next.startDate && !next.endDate) next.endDate = addDays(next.startDate, 4);
   if (next.startDate && next.startDate < today) {
@@ -163,7 +169,7 @@ export async function* runMockTurn(req: ChatRequest): AsyncGenerator<ChatStreamC
       q = "Where will you be flying from?";
       suggestions = ["Johannesburg", "Cape Town", "Durban"].filter((c) => cityName(next.destination) !== c);
     } else {
-      q = "When would you like to travel, and for how many days?";
+      q = next.tripDays ? `When would you like to leave? I'll plan for ${next.tripDays} days.` : "When would you like to travel, and for how many days?";
       suggestions = ["Next weekend", "Mid-December for 5 days", "In 3 weeks for 7 days", "My dates are flexible"];
     }
     // light-touch hints for optional details, shown once things are mostly known

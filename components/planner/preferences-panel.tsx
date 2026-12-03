@@ -231,7 +231,7 @@ export function PreferencesPanel({ prefs, onChange, onApply, busy }: Props) {
 /** Compact one-line summary of the current preferences, must-haves highlighted. */
 export function PreferenceSummary({ prefs, onOpen }: { prefs: TravellerPreferences; onOpen: () => void }) {
   const items: { k: PreferenceKey; text: string }[] = [];
-  if (prefs.departureCity || prefs.destination) items.push({ k: "destination", text: `${prefs.departureCity ?? "?"} → ${prefs.destination ?? "?"}` });
+  if (prefs.departureCity || prefs.destination) items.push({ k: "destination", text: `${prefs.departureCity ? cityName(prefs.departureCity) : "?"} → ${prefs.destination ? cityName(prefs.destination) : "?"}` });
   if (prefs.startDate) items.push({ k: "dates", text: formatDateRange(prefs.startDate, prefs.endDate) });
   items.push({ k: "travellers", text: `${prefs.travellers} ${prefs.travellers === 1 ? "traveller" : "travellers"}` });
   if (prefs.budgetZar) items.push({ k: "budgetZar", text: formatZar(prefs.budgetZar) });

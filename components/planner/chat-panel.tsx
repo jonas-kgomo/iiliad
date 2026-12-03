@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Compass, History, Loader2, Plus, Settings2, TriangleAlert } from "lucide-react";
-import { ModeBadge } from "@/components/layout/mode-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { ChatMessage } from "@/lib/store";
@@ -121,10 +120,7 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="truncate font-serif text-xl leading-tight">{trip.title}</h1>
-            <div className="mt-0.5 flex items-center gap-2">
-              <ModeBadge />
-              <span className="text-xs text-muted-foreground">Travello concierge</span>
-            </div>
+            <p className="text-xs text-muted-foreground">Travello concierge</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <Button variant="outline" size="icon-sm" aria-label="Conversation history" onClick={() => setHistoryOpen(true)}>

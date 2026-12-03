@@ -147,6 +147,8 @@ export function useTripWorkspace(tripId: string) {
   const bootedRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   tripRef.current = state.trip;
+  const saveDefaultsRef = useRef(saveDefaultPrefs);
+  saveDefaultsRef.current = saveDefaultPrefs;
 
   // ── load ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -209,6 +211,10 @@ export function useTripWorkspace(tripId: string) {
       } finally {
         busyRef.current = false;
         dispatch({ type: "busy", busy: false });
+        // preferences the concierge picked up from chat follow the traveller too
+        setTimeout(() => {
+          if (tripRef.current) void saveDefaultsRef.current(tripRef.current.preferences);
+        }, 0);
       }
     },
     [],

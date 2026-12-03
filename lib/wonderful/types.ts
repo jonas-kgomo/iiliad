@@ -159,6 +159,8 @@ export interface TravellerPreferences {
   /** ISO date YYYY-MM-DD (Africa/Johannesburg calendar date) */
   startDate?: string;
   endDate?: string;
+  /** Trip length in days, remembered when the traveller states it before choosing dates. */
+  tripDays?: number;
   flexibleDates: boolean;
   travellers: number;
   /** Total trip budget in ZAR */

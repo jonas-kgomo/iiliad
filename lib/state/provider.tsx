@@ -25,7 +25,7 @@ const Ctx = createContext<TravelloContextValue | null>(null);
 
 /** Preferences that follow the traveller across trips. Trip-specific fields (dates) are not carried over. */
 export function persistentPrefs(p: TravellerPreferences): TravellerPreferences {
-  return { ...p, startDate: undefined, endDate: undefined, destination: undefined };
+  return { ...p, startDate: undefined, endDate: undefined, tripDays: undefined, destination: undefined };
 }
 
 export function TravelloProvider({ children }: { children: ReactNode }) {

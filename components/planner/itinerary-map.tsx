@@ -89,9 +89,8 @@ export default function ItineraryMap({ trip, className }: { trip: Trip; classNam
     <div className={`relative isolate overflow-hidden rounded-3xl ${className ?? ""}`}>
       <MapContainer center={[-29, 25]} zoom={5} scrollWheelZoom={false} className="size-full" zoomControl attributionControl>
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          subdomains="abcd"
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           maxZoom={19}
           eventHandlers={{ tileerror: () => setTileErrors((n) => n + 1), tileload: () => setTileErrors(0) }}
         />
