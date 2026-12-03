@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cityName } from "@/lib/destinations";
 import { formatDate, formatDateRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { BudgetSummary, CarOption, FlightOption, HotelOption, SearchResult, TravelOption, Trip } from "@/lib/wonderful/types";
+import type { BudgetSummary, CarOption, FlightOption, HotelOption, TravelOption, Trip } from "@/lib/wonderful/types";
 import { BudgetBar } from "./budget-bar";
 import { CarCard, FlightCard, HotelCard } from "./cards";
 import { ItineraryMap } from "./map-lazy";

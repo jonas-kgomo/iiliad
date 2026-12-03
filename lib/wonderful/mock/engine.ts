@@ -271,7 +271,7 @@ export async function* runMockTurn(req: ChatRequest): AsyncGenerator<ChatStreamC
       preferences: next,
     };
     const prevSorted = trip.flights?.appliedFilters.includes("Cheapest first") && !coreChanged && !parsed.refinesFlights;
-    let sort: "price" | undefined = parsed.cheaper && focus === "flight" ? "price" : prevSorted ? "price" : undefined;
+    const sort: "price" | undefined = parsed.cheaper && focus === "flight" ? "price" : prevSorted ? "price" : undefined;
     let maxPriceZar: number | undefined;
     if (parsed.cheaper && focus === "flight") {
       const all = mockSearchFlights({ ...baseInput, sort: "price" });
@@ -313,7 +313,7 @@ export async function* runMockTurn(req: ChatRequest): AsyncGenerator<ChatStreamC
       preferences: next,
     };
     const prevSorted = trip.hotels?.appliedFilters.includes("Cheapest first") && !coreChanged && !parsed.refinesHotels;
-    let sort: "price" | undefined = parsed.cheaper && focus === "hotel" ? "price" : prevSorted ? "price" : undefined;
+    const sort: "price" | undefined = parsed.cheaper && focus === "hotel" ? "price" : prevSorted ? "price" : undefined;
     let maxNightlyZar: number | undefined;
     if (parsed.cheaper && focus === "hotel") {
       const all = mockSearchHotels({ ...input, sort: "price" });
