@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import type { Trip } from "@/lib/wonderful/types";
 import { PreferenceSummary, PreferencesPanel } from "./preferences-panel";
 import { relativeTime } from "@/lib/format";
+import { sampleTravellerNames } from "@/lib/travel-party";
 
 interface ChatPanelProps {
   trip: Trip;
@@ -110,6 +111,7 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
   }
 
   const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
+  const sampleTravellers = trip.sampleParty ? sampleTravellerNames(trip.preferences.travellers) : [];
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-white" aria-label="Conversation with Iliad">
@@ -134,6 +136,19 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
         <div className="mt-3">
           <PreferenceSummary prefs={trip.preferences} onOpen={() => setPrefsOpen(true)} />
         </div>
+        {sampleTravellers.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
+            <p className="font-medium text-muted-foreground">Sample travellers</p>
+            <ul aria-label="Sample travellers" className="flex flex-wrap gap-x-2 gap-y-1">
+              {sampleTravellers.map((name, i) => (
+                <li key={name}>
+                  {i > 0 && <span className="mr-2 text-muted-foreground" aria-hidden>·</span>}
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {/* messages */}

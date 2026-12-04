@@ -3,18 +3,8 @@
  * in live mode the Wonderful agent does the understanding.
  */
 import { addDays, dateFromISO, diffDays, todayISO, weekdayIndex } from "@/lib/format";
+import { explicitPartySize, numberOf, NUMBER_PATTERN as NUM } from "@/lib/travel-party";
 import type { PreferenceKey, TravellerPreferences } from "@/lib/wonderful/types";
-
-const NUM_WORDS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  eleven: 11, twelve: 12, a: 1, a_couple: 2,
-};
-const numberOf = (s: string): number | undefined => {
-  const t = s.toLowerCase().trim();
-  if (/^\d+$/.test(t)) return Number(t);
-  return NUM_WORDS[t];
-};
-const NUM = "(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
 
 const PLACES: { code: string; re: RegExp }[] = [
   { code: "JNB", re: /\b(johannesburg|joburg|jozi|jhb|o\.?r\.? tambo|sandton)\b/i },
@@ -148,11 +138,8 @@ function parseBudget(text: string): number | undefined {
 }
 
 function parseTravellers(t: string): number | undefined {
-  if (/\b(solo|by myself|alone|just me|on my own)\b/.test(t)) return 1;
-  const fam = t.match(new RegExp(`\\b(?:family|group|party) of ${NUM}\\b`));
-  if (fam) return numberOf(fam[1]);
-  const a = t.match(new RegExp(`\\b${NUM}\\s*(?:people|persons?|adults?|travell?ers?|guests?|pax|of us|friends)\\b`));
-  if (a) return numberOf(a[1]);
+  const size = explicitPartySize(t);
+  if (size !== undefined) return size;
   const f = t.match(new RegExp(`\\bfor\\s+${NUM}\\b(?!\\s*[- ]?(?:days?|nights?|weeks?|hours?|k\\b))`));
   if (f && !/\bfor (?:a|one) (?:day|week)/.test(t)) {
     const n = numberOf(f[1]);
