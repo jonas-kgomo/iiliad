@@ -25,6 +25,33 @@ Scoped SSE was not covered by the traces. Before enabling production, confirm th
 a new Preview trip receives an agent reply and a follow-up in the same session.
 Use a new trip for this check: an old session may belong to a different API scope.
 
+## Capture one create-response diagnostic
+
+Iliad expects a non-empty top-level `session_id` and does not infer it from
+other fields. When Wonderful returns a successful HTTP response that fails this
+check, the server writes one `wonderful.chat.create.invalid_response` warning.
+It contains the upstream status, a normalized content type, and at most 32
+allowlisted field paths with types, with no field values or array contents.
+
+1. Wait until a deployment containing the diagnostic is **Ready**. Use
+   Preview only if it already has the workspace's live configuration.
+2. In [Vercel → iiliad → Logs](https://vercel.com/jonaskgomos-projects/iiliad/logs)
+   (runtime logs, not build logs), select that deployment and its environment.
+   Filter to route `/api/chat` and method `POST`, search for
+   `wonderful.chat.create.invalid_response`, and enable **Live**.
+3. In a separate fresh browser session, open the deployed app, enter one
+   harmless text-only travel question in the homepage form, and submit once.
+   Do not retry or take any booking action. A malformed create will surface as
+   `invalid_create_response` in Iliad.
+4. Open that invocation and copy only the matching warning line from **Log
+   Messages**. Do not copy the full invocation, request headers, or chat body.
+   The route streams errors, so its HTTP status may be 200. If there's no
+   warning, report whether the UI showed a reply or a different error.
+
+If a valid create is followed by an event-read failure, compare the ID passed
+to the first GET against the create response using consistent placeholders.
+Iliad's public status endpoint cannot confirm workspace scoping or transport.
+
 Run the network-free client tests with Node.js 22.18+:
 
 ```sh

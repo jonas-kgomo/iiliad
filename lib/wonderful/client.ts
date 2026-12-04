@@ -21,6 +21,15 @@ import type {
   StartSessionResponse,
 } from "./types";
 
+type WonderfulOperation = "create" | "send" | "poll" | "stream";
+
+const operationLabels: Record<WonderfulOperation, string> = {
+  create: "creating a chat session",
+  send: "sending an event",
+  poll: "polling for events",
+  stream: "opening the event stream",
+};
+
 export class WonderfulError extends Error {
   readonly status: number;
   readonly code: string;
@@ -70,11 +79,14 @@ export class WonderfulPermissionError extends WonderfulError {
   }
 }
 export class WonderfulNotFoundError extends WonderfulError {
-  constructor(message: string, detail?: unknown) {
-    super(`Agent or session not found (404): ${message}`, {
+  constructor(message: string, detail?: unknown, operation?: WonderfulOperation) {
+    const stage = operation ? ` while ${operationLabels[operation]}` : "";
+    super(`Wonderful resource not found${stage} (404): ${message}`, {
       status: 404,
       code: "not_found",
-      hint: "Check WONDERFUL_AGENT_ID — it must be the id of the Iliad agent in this environment.",
+      hint: operation === "create"
+        ? "Check that the configured agent, workspace, and API origin belong to the same Wonderful environment."
+        : "Check that this chat session belongs to the configured Wonderful workspace and API environment.",
       detail,
     });
     this.name = "WonderfulNotFoundError";
@@ -115,6 +127,85 @@ async function readBody(res: Response): Promise<unknown> {
   }
 }
 
+// Never enumerate upstream keys: they may contain identifiers or arbitrary user data.
+const createFields = [
+  "session_id", "sessionId", "sessionID", "chat_id", "chatId", "conversation_id", "conversationId",
+  "id", "cursor", "next_cursor", "nextCursor", "event_id", "eventId", "status", "success", "error", "message",
+] as const;
+const createContainers = ["data", "result", "session", "chat", "conversation", "response", "payload", "body"] as const;
+const maxCreateShapeFields = 32;
+
+function shapeType(value: unknown): string {
+  if (value === undefined) return "missing";
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  return typeof value;
+}
+
+function createResponseShape(body: unknown) {
+  const fields: Record<string, string> = {};
+  let count = 0;
+  let truncated = false;
+  function visit(value: unknown, path = "", depth = 0) {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return;
+    const obj = value as Record<string, unknown>;
+    for (const key of [...createFields, ...createContainers]) {
+      if (!Object.hasOwn(obj, key)) continue;
+      if (count === maxCreateShapeFields) {
+        truncated = true;
+        return;
+      }
+      const field = `${path}${key}`;
+      fields[field] = shapeType(obj[key]);
+      count++;
+      if (depth < 2 && createContainers.some((container) => container === key)) {
+        visit(obj[key], `${field}.`, depth + 1);
+        if (truncated) return;
+      }
+    }
+  }
+  visit(body);
+  return { bodyType: shapeType(body), fields, truncated };
+}
+
+function createResponseContentType(header: string | null): string {
+  const mediaType = header?.split(";", 1)[0].trim().toLowerCase();
+  switch (mediaType) {
+    case "application/json":
+    case "application/problem+json":
+    case "application/octet-stream":
+    case "text/html":
+    case "text/plain":
+    case "text/event-stream":
+      return mediaType;
+    case undefined:
+    case "":
+      return "missing";
+    default:
+      return mediaType.endsWith("+json") ? "other-json" : "other";
+  }
+}
+
+function parseCreatedSession(body: unknown, res: Response): StartSessionResponse {
+  const result = body !== null && typeof body === "object" ? body as Record<string, unknown> : undefined;
+  if (typeof result?.session_id !== "string" || !result.session_id.trim()) {
+    console.warn(`wonderful.chat.create.invalid_response ${JSON.stringify({
+      status: res.status,
+      contentType: createResponseContentType(res.headers.get("content-type")),
+      ...createResponseShape(body),
+    })}`);
+    throw new WonderfulError("Wonderful did not return a session ID when creating the chat.", {
+      status: 502,
+      code: "invalid_create_response",
+      hint: "Check the Wonderful create-session response for a non-empty session_id.",
+    });
+  }
+  return {
+    session_id: result.session_id,
+    cursor: typeof result.cursor === "string" && result.cursor ? result.cursor : "0-0",
+  };
+}
+
 function messageOf(body: unknown): string {
   if (!body) return "";
   if (typeof body === "string") return body.slice(0, 300);
@@ -122,11 +213,11 @@ function messageOf(body: unknown): string {
   return String(b.message ?? b.error ?? b.detail ?? JSON.stringify(body)).slice(0, 300);
 }
 
-export function errorForResponse(status: number, body: unknown): WonderfulError {
+export function errorForResponse(status: number, body: unknown, operation?: WonderfulOperation): WonderfulError {
   const msg = messageOf(body);
   if (status === 401) return new WonderfulAuthError(body);
   if (status === 403) return new WonderfulPermissionError(msg, body);
-  if (status === 404) return new WonderfulNotFoundError(msg, body);
+  if (status === 404) return new WonderfulNotFoundError(msg, body, operation);
   if (status === 410) return new WonderfulSessionEndedError(body);
   if (status === 400) return new WonderfulError(`The Wonderful API rejected the request (400): ${msg}`, { status, code: "bad_request", detail: body });
   if (status === 429) return new WonderfulError("Rate limited by the Wonderful API (429).", { status, code: "rate_limited", hint: "Wait a moment and retry.", detail: body });
@@ -159,7 +250,14 @@ export class WonderfulClient {
     return { "x-api-key": this.cfg.apiKey, "Content-Type": "application/json", ...extra };
   }
 
-  private async request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  private async request<T>(
+    operation: WonderfulOperation,
+    method: string,
+    path: string,
+    body?: unknown,
+    signal?: AbortSignal,
+    decode?: (body: unknown, res: Response) => T,
+  ): Promise<T> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.cfg.timeoutMs ?? 20_000);
     const onAbort = () => ctrl.abort();
@@ -173,8 +271,8 @@ export class WonderfulClient {
         cache: "no-store",
       });
       const parsed = await readBody(res);
-      if (!res.ok) throw errorForResponse(res.status, parsed);
-      return parsed as T;
+      if (!res.ok) throw errorForResponse(res.status, parsed, operation);
+      return decode ? decode(parsed, res) : parsed as T;
     } catch (e) {
       if (e instanceof WonderfulError) throw e;
       if ((e as Error).name === "AbortError") {
@@ -189,17 +287,17 @@ export class WonderfulClient {
 
   /** Create a chat session. */
   createSession(req: Omit<StartSessionRequest, "agent_id" | "source"> & Partial<Pick<StartSessionRequest, "source">>): Promise<StartSessionResponse> {
-    return this.request<StartSessionResponse>("POST", this.chatPath, {
+    return this.request("create", "POST", this.chatPath, {
       agent_id: this.cfg.agentId,
       source: "in_website",
       capabilities: { text_streaming: { protocol: 1 } },
       ...req,
-    });
+    }, undefined, parseCreatedSession);
   }
 
   /** Send an event to a chat session. */
   sendMessage(sessionId: string, req: SendMessageRequest): Promise<SendMessageResponse> {
-    return this.request<SendMessageResponse>("POST", this.sessionPath(sessionId), req);
+    return this.request<SendMessageResponse>("send", "POST", this.sessionPath(sessionId), req);
   }
 
   /** End the session politely. */
@@ -212,7 +310,7 @@ export class WonderfulClient {
     const q = new URLSearchParams({ cursor });
     if (opts.block) q.set("block", String(Math.min(30, opts.block)));
     if (opts.limit) q.set("limit", String(opts.limit));
-    return this.request<PollEventsResponse>("GET", `${this.sessionPath(sessionId)}?${q}`, undefined, opts.signal);
+    return this.request<PollEventsResponse>("poll", "GET", `${this.sessionPath(sessionId)}?${q}`, undefined, opts.signal);
   }
 
   /**
@@ -227,7 +325,7 @@ export class WonderfulClient {
       signal,
       cache: "no-store",
     });
-    if (!res.ok) throw errorForResponse(res.status, await readBody(res));
+    if (!res.ok) throw errorForResponse(res.status, await readBody(res), "stream");
     if (!res.body) throw new WonderfulError("SSE response had no body.", { status: 502, code: "network" });
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
