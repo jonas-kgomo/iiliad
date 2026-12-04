@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEventHandler } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
@@ -41,7 +41,7 @@ export function PreferencesPanel({ onApply, busy }: { onApply: (notes: string) =
 }
 
 /** Compact summary of the current preferences, with must-haves marked. */
-export function PreferenceSummary({ prefs, onOpen }: { prefs: TravellerPreferences; onOpen: () => void }) {
+export function PreferenceSummary({ prefs, onOpen }: { prefs: TravellerPreferences; onOpen: MouseEventHandler<HTMLButtonElement> }) {
   const items: { k: PreferenceKey; text: string }[] = [];
   if (prefs.departureCity || prefs.destination) items.push({ k: "destination", text: `${prefs.departureCity ? cityName(prefs.departureCity) : "?"} → ${prefs.destination ? cityName(prefs.destination) : "?"}` });
   if (prefs.startDate) items.push({ k: "dates", text: formatDateRange(prefs.startDate, prefs.endDate) });
@@ -53,7 +53,7 @@ export function PreferenceSummary({ prefs, onOpen }: { prefs: TravellerPreferenc
   if (prefs.carTransmission !== "any") items.push({ k: "carTransmission", text: prefs.carTransmission });
   if (prefs.departureTime !== "any") items.push({ k: "departureTime", text: prefs.departureTime });
   return (
-    <button type="button" onClick={onOpen} className="group flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-left" aria-label="Edit traveller preferences">
+    <button type="button" onClick={onOpen} className="group flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-left" aria-label="Edit traveller preferences" aria-haspopup="dialog">
       {items.map((it) => {
         const must = !!prefs.mandatory[it.k] || (it.k === "destination" && !!prefs.mandatory.departureCity);
         return (
