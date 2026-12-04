@@ -14,13 +14,13 @@ const LINKS = [
   { href: "/saved", label: "Saved" },
 ];
 
-export function Logo({ onDark, className }: { onDark?: boolean; className?: string }) {
+export function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" aria-label="Iliad home" className={cn("group flex items-center gap-2", className)}>
-      <span className={cn("flex size-8 items-center justify-center rounded-xl transition-transform group-hover:rotate-12", onDark ? "bg-white text-brand-700" : "bg-brand-600 text-white")}>
+      <span className="flex size-8 items-center justify-center rounded-xl bg-brand-600 text-white transition-transform group-hover:rotate-12">
         <Compass className="size-[18px]" strokeWidth={2.2} />
       </span>
-      <span className={cn("font-serif text-2xl tracking-tight", onDark ? "text-white" : "text-foreground")}>Iliad</span>
+      <span className="font-serif text-2xl tracking-tight text-foreground">Iliad</span>
     </Link>
   );
 }
@@ -30,7 +30,7 @@ export function SiteNav() {
   const { profile } = useIliad();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const overHero = pathname === "/" && !scrolled && !open;
+  const atTop = pathname === "/" && !scrolled && !open;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -52,11 +52,11 @@ export function SiteNav() {
       className={cn(
         "z-40 w-full transition-all duration-300",
         pathname === "/" ? "fixed inset-x-0 top-0" : "sticky top-0",
-        overHero ? "bg-transparent" : "border-b border-border/70 bg-white/85 backdrop-blur-xl",
+        atTop ? "border-b border-transparent bg-transparent" : "border-b border-border/70 bg-white/85 backdrop-blur-xl",
       )}
     >
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6" aria-label="Main">
-        <Logo onDark={overHero} />
+        <Logo />
         <ul className="hidden items-center gap-1 md:flex">
           {LINKS.map((l) => {
             const active = pathname === l.href || pathname.startsWith(l.href + "/");
@@ -66,8 +66,8 @@ export function SiteNav() {
                   href={l.href}
                   className={cn(
                     "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                    overHero ? "text-white/90 hover:bg-white/15" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    active && (overHero ? "bg-white/20 text-white" : "bg-muted text-foreground"),
+                    "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    active && "bg-muted text-foreground",
                   )}
                   aria-current={active ? "page" : undefined}
                 >
@@ -78,20 +78,19 @@ export function SiteNav() {
           })}
         </ul>
         <div className="flex items-center gap-2">
-          <ModeBadge onDark={overHero} className="hidden sm:inline-flex" />
+          <ModeBadge className="hidden sm:inline-flex" />
           <Link
             href="/profile"
             aria-label="Profile"
             className={cn(
-              "flex size-9 items-center justify-center rounded-full text-[13px] font-semibold ring-2 transition",
-              overHero ? "bg-white text-brand-700 ring-white/40" : "bg-brand-600 text-white ring-brand-100 hover:ring-brand-200",
+              "flex size-9 items-center justify-center rounded-full bg-brand-600 text-[13px] font-semibold text-white ring-2 ring-brand-100 transition hover:ring-brand-200",
             )}
           >
             {initials}
           </Link>
           <button
             type="button"
-            className={cn("flex size-9 items-center justify-center rounded-full md:hidden cursor-pointer", overHero ? "text-white hover:bg-white/15" : "text-foreground hover:bg-muted")}
+            className="flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground hover:bg-muted md:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}

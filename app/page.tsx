@@ -7,7 +7,7 @@ import { StepBadge } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { DESTINATIONS } from "@/lib/destinations";
 
-const SPANS = ["lg:col-span-3 lg:h-[440px]", "lg:col-span-3 lg:h-[440px]", "lg:col-span-2 lg:h-[380px]", "lg:col-span-2 lg:h-[380px]", "lg:col-span-2 lg:h-[380px]"];
+const SPANS = ["lg:col-span-3 lg:h-[280px]", "lg:col-span-3 lg:h-[280px]", "lg:col-span-2 lg:h-[240px]", "lg:col-span-2 lg:h-[240px]", "lg:col-span-2 lg:h-[240px]"];
 
 export default function HomePage() {
   return (
@@ -31,7 +31,7 @@ export default function HomePage() {
         </div>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
           {DESTINATIONS.map((d, i) => (
-            <DestinationCard key={d.slug} destination={d} index={i} className={`h-[340px] ${SPANS[i]}`} />
+            <DestinationCard key={d.slug} destination={d} index={i} className={`h-[220px] ${SPANS[i]}`} />
           ))}
         </div>
       </section>

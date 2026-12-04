@@ -4,7 +4,7 @@ import { useIliad } from "@/lib/state/provider";
 import { cn } from "@/lib/utils";
 
 /** Small, unobtrusive "Mock mode / Live" indicator. */
-export function ModeBadge({ className, onDark }: { className?: string; onDark?: boolean }) {
+export function ModeBadge({ className }: { className?: string }) {
   const { status, forceMock } = useIliad();
   if (!status) return null;
   let label = "Mock mode";
@@ -26,8 +26,7 @@ export function ModeBadge({ className, onDark }: { className?: string; onDark?: 
     <span
       title={title}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium",
-        onDark ? "bg-white/15 text-white backdrop-blur" : "bg-muted text-muted-foreground",
+        "inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground",
         className,
       )}
     >

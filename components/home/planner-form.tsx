@@ -71,7 +71,7 @@ export function PlannerForm({ onLeaving }: { onLeaving?: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-[28px] bg-white p-5 shadow-float sm:p-6" aria-label="Plan a trip">
+    <form onSubmit={submit} className="rounded-[28px] border border-border bg-white p-5 shadow-soft sm:p-6" aria-label="Plan a trip">
       {/* Step 1 */}
       <div className="flex items-start gap-3">
         <StepBadge n={1} className="mt-0.5" />
