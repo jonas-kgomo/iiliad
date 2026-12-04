@@ -92,3 +92,57 @@ test("server env selects scoped poll and legacy SSE unless overridden", async (t
   assert.equal(createClientFromEnv(readWonderfulEnv({ ...scoped, WONDERFUL_TRANSPORT: "SSE" })).transport, "sse");
   assert.equal(createClientFromEnv(readWonderfulEnv({ ...env, WONDERFUL_TRANSPORT: "poll" })).transport, "poll");
 });
+
+test("a successful create HTTP status without a usable session_id fails before any event request", async () => {
+  for (const body of [undefined, {}, { id: sessionId }, { session_id: null }, { session_id: 123 }, { session_id: " " }]) {
+    const calls = [];
+    const client = new WonderfulClient({
+      baseUrl: origin,
+      apiKey,
+      agentId,
+      workspaceId: "fixture-workspace",
+      fetchImpl: async (url, init) => {
+        calls.push([init.method, url]);
+        return body === undefined ? new Response(null, { status: 201 }) : Response.json(body, { status: 201 });
+      },
+    });
+
+    await assert.rejects(async () => {
+      const session = await client.createSession({});
+      await client.pollEvents(session.session_id, session.cursor);
+    }, {
+      status: 502,
+      code: "invalid_create_response",
+      detail: undefined,
+    });
+    assert.deepEqual(calls, [["POST", `${origin}/api/workspace/fixture-workspace/v3/chat`]]);
+  }
+});
+
+test("create still supports the existing starting cursor fallback", async () => {
+  const client = new WonderfulClient({
+    baseUrl: origin,
+    apiKey,
+    agentId,
+    fetchImpl: async () => Response.json({ session_id: sessionId }, { status: 201 }),
+  });
+  assert.deepEqual(await client.createSession({}), { session_id: sessionId, cursor: "0-0" });
+});
+
+test("404 errors distinguish create, send, poll, and stream", async () => {
+  const client = new WonderfulClient({
+    baseUrl: origin,
+    apiKey,
+    agentId,
+    workspaceId: "fixture-workspace",
+    fetchImpl: async () => Response.json({ message: "not found" }, { status: 404 }),
+  });
+  const errorAt = (stage) => ({
+    code: "not_found",
+    message: `Wonderful resource not found while ${stage} (404): not found`,
+  });
+  await assert.rejects(client.createSession({}), errorAt("creating a chat session"));
+  await assert.rejects(client.sendMessage(sessionId, { data: { type: "text", text: "Hello" } }), errorAt("sending an event"));
+  await assert.rejects(client.pollEvents(sessionId), errorAt("polling for events"));
+  await assert.rejects(client.streamEvents(sessionId).next(), errorAt("opening the event stream"));
+});

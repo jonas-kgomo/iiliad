@@ -25,6 +25,17 @@ Scoped SSE was not covered by the traces. Before enabling production, confirm th
 a new Preview trip receives an agent reply and a follow-up in the same session.
 Use a new trip for this check: an old session may belong to a different API scope.
 
+If a new chat cannot get a session ID, inspect the server-to-server trace for
+the session-creation POST: record the API origin, scoped or unscoped route
+template, HTTP status, response content type, request ID, and the response's
+JSON keys and field types (including any nested session ID and cursor). Iliad
+expects a non-empty top-level `session_id` and does not infer it from other
+fields. If that field is present but event reads fail, compare the ID passed to
+the first GET (and the follow-up POST, if any) against the create response. Note
+the route template, polling query or SSE Accept header, status, and request ID.
+Use consistent placeholders for IDs; do not share credentials or message text.
+Iliad's public status endpoint cannot confirm workspace scoping or transport.
+
 Run the network-free client tests with Node.js 22.18+:
 
 ```sh
