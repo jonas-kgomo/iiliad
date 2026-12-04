@@ -50,7 +50,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.05 }}
-            className="font-serif text-[clamp(3.25rem,8vw,6rem)] font-normal leading-[0.98] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.25)]"
+            className="font-serif text-[clamp(3rem,8vw,5.5rem)] leading-[0.98] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.25)]"
           >
             Where to next?
           </motion.h1>

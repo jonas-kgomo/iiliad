@@ -1,4 +1,4 @@
-/** Browser-side wrappers for Travello's API routes. */
+/** Browser-side wrappers for Iliad's API routes. */
 import type {
   Checkout,
   ChatRequest,
@@ -28,6 +28,7 @@ export class ApiError extends Error {
   }
 }
 
+// Shares the persisted localStorage prefix in lib/store/local.ts, which predates the rename to Iliad.
 const FORCE_MOCK_KEY = "travello:forceMock";
 export function getForceMock(): boolean {
   return typeof window !== "undefined" && window.localStorage.getItem(FORCE_MOCK_KEY) === "1";
@@ -36,12 +37,12 @@ export function setForceMock(v: boolean) {
   if (typeof window === "undefined") return;
   if (v) window.localStorage.setItem(FORCE_MOCK_KEY, "1");
   else window.localStorage.removeItem(FORCE_MOCK_KEY);
-  window.dispatchEvent(new CustomEvent("travello:forcemock"));
+  window.dispatchEvent(new CustomEvent("iliad:forcemock"));
 }
 
 function headers(): Record<string, string> {
   const h: Record<string, string> = { "Content-Type": "application/json" };
-  if (getForceMock()) h["x-travello-force-mock"] = "1";
+  if (getForceMock()) h["x-iliad-force-mock"] = "1";
   return h;
 }
 

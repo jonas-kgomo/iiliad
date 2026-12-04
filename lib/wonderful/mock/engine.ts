@@ -19,7 +19,7 @@ import type {
   OptionKind,
   PreferenceKey,
   SearchResult,
-  TravelloSkill,
+  IliadSkill,
   TravellerPreferences,
   TripStage,
 } from "@/lib/wonderful/types";
@@ -47,7 +47,7 @@ function nextFriday(from: string): string {
   return d;
 }
 
-export function skillForStage(stage: TripStage): TravelloSkill {
+export function skillForStage(stage: TripStage): IliadSkill {
   if (stage === "discovery") return "traveller_discovery";
   if (stage === "review") return "booking_management";
   return "itinerary_planning";
@@ -147,7 +147,7 @@ export async function* runMockTurn(req: ChatRequest): AsyncGenerator<ChatStreamC
   if (missing.length) {
     yield { type: "stage", stage: "discovery" };
     const ack = parsed.greeting || (!hasPatch && !req.message.trim())
-      ? "Hi, I'm Travello — your South Africa travel concierge."
+      ? "Hi, I'm Iliad — your South Africa travel concierge."
       : hasPatch
         ? `Got it — ${describePrefs(next)}.`
         : "Thanks.";

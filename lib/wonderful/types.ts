@@ -1,9 +1,9 @@
 /**
- * Travello ⇄ Wonderful — shared types.
+ * Iliad ⇄ Wonderful — shared types.
  *
  * Two layers live here:
  *  1. Wonderful Chat API v3 wire types (ChatEvent, session create/send, …) — taken from the official docs.
- *  2. Travello domain types + the operations exposed by the Wonderful agent's SA travel API
+ *  2. Iliad domain types + the operations exposed by the Wonderful agent's SA travel API
  *     (create_trip, lookup_locations, search_flights, search_hotels, search_cars, get_search,
  *      refine_results, select_options, clear_selection, get_trip, create_checkout, get_checkout).
  *
@@ -16,8 +16,8 @@
 // Agent identity
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const TRAVELLO_SKILLS = ["traveller_discovery", "itinerary_planning", "booking_management"] as const;
-export type TravelloSkill = (typeof TRAVELLO_SKILLS)[number];
+export const ILIAD_SKILLS = ["traveller_discovery", "itinerary_planning", "booking_management"] as const;
+export type IliadSkill = (typeof ILIAD_SKILLS)[number];
 
 export type WonderfulMode = "mock" | "live";
 
@@ -67,7 +67,7 @@ export interface ChatEventData {
   media_url?: string;
   file_name?: string;
   action?: { type: ChatEventActionType; metadata?: Record<string, unknown> };
-  /** Generative UI payload (only for sessions that negotiated a UI grant). Opaque to Travello. */
+  /** Generative UI payload (only for sessions that negotiated a UI grant). Opaque to Iliad. */
   ui?: unknown;
   ui_error?: unknown;
 }
@@ -493,7 +493,7 @@ export interface TravelApi {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Travello chat request / stream (browser ⇄ /api/chat)
+// Iliad chat request / stream (browser ⇄ /api/chat)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Minimal trip snapshot the browser sends so a stateless server can reason about current state. */
@@ -514,14 +514,14 @@ export interface ChatRequest {
   message: string;
   /** Live mode: stream position returned by the previous turn (`cursor` chunk). */
   cursor?: string;
-  skill?: TravelloSkill;
+  skill?: IliadSkill;
   trip: TripSnapshot;
   /** "Africa/Johannesburg" etc — forwarded to the agent as metadata */
   timezone?: string;
 }
 
 export type ChatStreamChunk =
-  | { type: "meta"; conversationId: string; mode: WonderfulMode; skill: TravelloSkill }
+  | { type: "meta"; conversationId: string; mode: WonderfulMode; skill: IliadSkill }
   | { type: "status"; text: string }
   | { type: "cursor"; cursor: string }
   | { type: "text_delta"; messageId: string; text: string }
@@ -559,7 +559,7 @@ export interface AdapterStatus {
   hasApiKey: boolean;
   hasAgentId: boolean;
   apiUrl: string;
-  skills: readonly TravelloSkill[];
+  skills: readonly IliadSkill[];
   message: string;
   /** Present in live mode when the config is incomplete */
   missing: string[];

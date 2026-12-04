@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Sparkles } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 
 /** Starts a new trip pre-filled with a destination and sends the traveller into the planner. */
 export function PlanTripButton({ code, name, label, ...props }: { code: string; name: string; label?: string } & Omit<ButtonProps, "onClick">) {
   const router = useRouter();
-  const { createTrip, ready } = useTravello();
+  const { createTrip, ready } = useIliad();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 

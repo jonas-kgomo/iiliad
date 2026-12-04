@@ -12,11 +12,11 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { GroupTrip, Participant } from "@/lib/group/types";
 import { DEFAULT_PREFERENCES, type TravelOption, type TravellerPreferences, type Trip } from "@/lib/wonderful/types";
 import { allOptions } from "@/lib/budget";
-import type { ChatMessage, Profile, TravelloStore } from "./types";
+import type { ChatMessage, Profile, IliadStore } from "./types";
 
 type Row = Record<string, any>;
 
-export class SupabaseStore implements TravelloStore {
+export class SupabaseStore implements IliadStore {
   readonly kind = "supabase" as const;
   private sb: SupabaseClient;
   private uid?: string;

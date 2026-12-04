@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { computeBudget } from "@/lib/budget";
 import { cityName, getDestination, IMAGES } from "@/lib/destinations";
 import { formatDateRange, formatZar, relativeTime } from "@/lib/format";
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 import type { Trip, TripStatus } from "@/lib/wonderful/types";
 
 const STATUS: Record<TripStatus, { label: string; variant: "default" | "brand" | "solid" | "warn" }> = {
@@ -22,7 +22,7 @@ const STATUS: Record<TripStatus, { label: string; variant: "default" | "brand" |
 };
 
 export default function TripsPage() {
-  const { store, ready } = useTravello();
+  const { store, ready } = useIliad();
   const [trips, setTrips] = useState<Trip[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,7 +49,7 @@ export default function TripsPage() {
       <PageHeader
         eyebrow="Your journeys"
         title="My trips"
-        description="Every conversation with Travello lives here as its own trip."
+        description="Every conversation with Iliad lives here as its own trip."
         action={
           <Button asChild variant="brand">
             <Link href="/trips/new">
@@ -63,7 +63,7 @@ export default function TripsPage() {
       ) : trips === null ? (
         <CardGridSkeleton />
       ) : trips.length === 0 ? (
-        <EmptyState icon={<Luggage />} title="No trips yet" description="Tell Travello where you'd like to go and your first trip will show up here." action={{ href: "/", label: "Plan a trip" }} />
+        <EmptyState icon={<Luggage />} title="No trips yet" description="Tell Iliad where you'd like to go and your first trip will show up here." action={{ href: "/", label: "Plan a trip" }} />
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {trips.map((t) => {

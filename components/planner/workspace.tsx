@@ -63,7 +63,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
           <Compass className="size-7" />
         </span>
         <h1 className="font-serif text-3xl">We couldn't find that trip</h1>
-        <p className="mt-2 text-muted-foreground">It may have been deleted, or it was created on another device. Trips are stored in this browser unless Supabase is connected.</p>
+        <p className="mt-2 leading-snug text-muted-foreground">It may have been deleted, or it was created on another device. Trips are stored in this browser unless Supabase is connected.</p>
         <div className="mt-6 flex gap-2">
           <Button asChild variant="brand">
             <Link href="/trips/new">Plan a new trip</Link>

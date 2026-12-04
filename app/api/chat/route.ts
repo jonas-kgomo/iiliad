@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
       "Cache-Control": "no-store, no-transform",
-      "X-Travello-Mode": adapter.mode,
+      "X-Iliad-Mode": adapter.mode,
     },
   });
 }

@@ -11,7 +11,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cityName, DESTINATIONS } from "@/lib/destinations";
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 import type { TravellerPreferences } from "@/lib/wonderful/types";
 
 const VIBES = [
@@ -27,7 +27,7 @@ const PLACEHOLDER = "Plan a five-day trip to Cape Town from Johannesburg for two
 export function PlannerForm({ onLeaving }: { onLeaving?: () => void }) {
   const router = useRouter();
   const reduce = useReducedMotion();
-  const { createTrip } = useTravello();
+  const { createTrip } = useIliad();
   const [text, setText] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -77,7 +77,7 @@ export function PlannerForm({ onLeaving }: { onLeaving?: () => void }) {
         <StepBadge n={1} className="mt-0.5" />
         <div className="min-w-0 flex-1">
           <Label htmlFor="trip-prompt" className="text-[15px] font-semibold">
-            Describe your trip <span className="font-normal text-muted-foreground">(or don't worry about the details)</span>
+            Describe your trip <span className="font-medium text-muted-foreground">(or don't worry about the details)</span>
           </Label>
           <Textarea
             id="trip-prompt"
@@ -88,7 +88,7 @@ export function PlannerForm({ onLeaving }: { onLeaving?: () => void }) {
             }}
             placeholder={PLACEHOLDER}
             rows={3}
-            className="mt-2.5 min-h-[104px] rounded-2xl bg-muted/60 text-[15px] leading-relaxed"
+            className="mt-2.5 min-h-[104px] rounded-2xl bg-muted/60 text-[15px] leading-snug"
           />
           <div className="mt-2.5 grid grid-cols-2 gap-2.5">
             <div>

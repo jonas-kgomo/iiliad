@@ -110,7 +110,7 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
       <header className="mb-8">
         <p className="mb-1 text-xs font-medium uppercase tracking-wide text-brand-700">Step 1 of 2 · Review</p>
         <h1 className="font-serif text-4xl leading-tight sm:text-5xl">Review your trip</h1>
-        <p className="mt-2 text-muted-foreground">
+        <p className="mt-2 leading-snug text-muted-foreground">
           {p.destination ? cityName(p.destination) : trip.title} · {formatDateRange(p.startDate, p.endDate)} · {pluralise(p.travellers, "traveller")}
         </p>
       </header>

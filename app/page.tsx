@@ -21,7 +21,7 @@ export default function HomePage() {
             <h2 id="destinations-heading" className="mt-2 font-serif text-4xl sm:text-5xl">
               Five places worth the flight
             </h2>
-            <p className="mt-3 max-w-xl text-muted-foreground">From the Atlantic seaboard to the Big Five at dawn — start with a destination, or just tell Travello what you're after.</p>
+            <p className="mt-3 max-w-xl leading-snug text-muted-foreground">From the Atlantic seaboard to the Big Five at dawn — start with a destination, or just tell Iliad what you're after.</p>
           </div>
           <Button asChild variant="outline">
             <Link href="/explore">
@@ -39,9 +39,9 @@ export default function HomePage() {
       <section className="bg-tint">
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_1.2fr] lg:items-center">
           <div>
-            <p className="text-sm font-medium text-brand-600">How Travello works</p>
+            <p className="text-sm font-medium text-brand-600">How Iliad works</p>
             <h2 className="mt-2 font-serif text-4xl sm:text-5xl">One conversation, one trip</h2>
-            <p className="mt-4 max-w-md text-muted-foreground">No tabs, no comparison spreadsheets. Describe the trip you'd like — Travello does the searching, you stay in control of what's booked.</p>
+            <p className="mt-4 max-w-md leading-snug text-muted-foreground">No tabs, no comparison spreadsheets. Describe the trip you'd like — Iliad does the searching, you stay in control of what's booked.</p>
           </div>
           <ol className="grid gap-4 sm:grid-cols-3 lg:gap-5">
             {[
@@ -55,7 +55,7 @@ export default function HomePage() {
                   <s.icon className="size-5 text-brand-600" />
                 </div>
                 <h3 className="mt-5 text-lg font-semibold">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
+                <p className="mt-1.5 text-sm leading-snug text-muted-foreground">{s.body}</p>
               </li>
             ))}
           </ol>
@@ -69,8 +69,8 @@ export default function HomePage() {
               <Users className="size-3.5" /> Group travel
             </span>
             <h2 className="mt-4 font-serif text-4xl sm:text-5xl">Travelling with friends?</h2>
-            <p className="mt-4 text-white/80">
-              Share one link. Everyone adds their own dates, destination wishes and must-haves. Travello finds the dates that work and recommends trips that satisfy the whole group — and individual budgets always stay private.
+            <p className="mt-4 leading-snug text-white/80">
+              Share one link. Everyone adds their own dates, destination wishes and must-haves. Iliad finds the dates that work and recommends trips that satisfy the whole group — and individual budgets always stay private.
             </p>
             <Button asChild size="lg" className="mt-8 bg-white text-charcoal hover:bg-brand-50">
               <Link href="/group/new">

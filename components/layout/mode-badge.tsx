@@ -1,11 +1,11 @@
 "use client";
 
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 import { cn } from "@/lib/utils";
 
 /** Small, unobtrusive "Mock mode / Live" indicator. */
 export function ModeBadge({ className, onDark }: { className?: string; onDark?: boolean }) {
-  const { status, forceMock } = useTravello();
+  const { status, forceMock } = useIliad();
   if (!status) return null;
   let label = "Mock mode";
   let dot = "bg-amber-400";

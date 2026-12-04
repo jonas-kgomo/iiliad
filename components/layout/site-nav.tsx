@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Compass, Menu, X } from "lucide-react";
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 import { cn } from "@/lib/utils";
 import { ModeBadge } from "./mode-badge";
 
@@ -16,18 +16,18 @@ const LINKS = [
 
 export function Logo({ onDark, className }: { onDark?: boolean; className?: string }) {
   return (
-    <Link href="/" aria-label="Travello home" className={cn("group flex items-center gap-2", className)}>
+    <Link href="/" aria-label="Iliad home" className={cn("group flex items-center gap-2", className)}>
       <span className={cn("flex size-8 items-center justify-center rounded-xl transition-transform group-hover:rotate-12", onDark ? "bg-white text-brand-700" : "bg-brand-600 text-white")}>
         <Compass className="size-[18px]" strokeWidth={2.2} />
       </span>
-      <span className={cn("font-serif text-[22px] font-medium tracking-tight", onDark ? "text-white" : "text-foreground")}>Travello</span>
+      <span className={cn("font-serif text-2xl tracking-tight", onDark ? "text-white" : "text-foreground")}>Iliad</span>
     </Link>
   );
 }
 
 export function SiteNav() {
   const pathname = usePathname();
-  const { profile } = useTravello();
+  const { profile } = useIliad();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const overHero = pathname === "/" && !scrolled && !open;

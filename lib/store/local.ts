@@ -5,10 +5,11 @@
 import type { GroupTrip } from "@/lib/group/types";
 import { DEFAULT_PREFERENCES, type TravellerPreferences, type Trip } from "@/lib/wonderful/types";
 import { uid } from "@/lib/utils";
-import type { ChatMessage, Profile, TravelloStore } from "./types";
+import type { ChatMessage, Profile, IliadStore } from "./types";
 
+// Persisted key prefix predates the rename to Iliad; changing it would orphan trips already saved in browsers.
 const P = "travello:v1:";
-export const STORE_EVENT = "travello:store";
+export const STORE_EVENT = "iliad:store";
 
 function read<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -25,11 +26,11 @@ function write(key: string, value: unknown) {
     window.localStorage.setItem(P + key, JSON.stringify(value));
     window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key } }));
   } catch (e) {
-    console.warn("[travello] could not persist to localStorage", e);
+    console.warn("[iliad] could not persist to localStorage", e);
   }
 }
 
-export class LocalStore implements TravelloStore {
+export class LocalStore implements IliadStore {
   readonly kind = "local" as const;
 
   async getProfile(): Promise<Profile> {

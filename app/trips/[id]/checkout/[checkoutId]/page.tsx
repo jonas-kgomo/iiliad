@@ -209,7 +209,7 @@ function StatusShell({ tone, icon, title, body, children }: { tone: keyof typeof
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="text-center" data-status={title}>
       <span className={cn("mx-auto mb-5 flex size-16 items-center justify-center rounded-full [&_svg]:size-8", TONES[tone])}>{icon}</span>
       <h1 className="font-serif text-3xl leading-tight">{title}</h1>
-      <p className="mx-auto mt-2 max-w-sm text-muted-foreground">{body}</p>
+      <p className="mx-auto mt-2 max-w-sm leading-snug text-muted-foreground">{body}</p>
       {children}
     </motion.div>
   );

@@ -74,7 +74,7 @@ export class WonderfulNotFoundError extends WonderfulError {
     super(`Agent or session not found (404): ${message}`, {
       status: 404,
       code: "not_found",
-      hint: "Check WONDERFUL_AGENT_ID — it must be the id of the Travello agent in this environment.",
+      hint: "Check WONDERFUL_AGENT_ID — it must be the id of the Iliad agent in this environment.",
       detail,
     });
     this.name = "WonderfulNotFoundError";
@@ -85,7 +85,7 @@ export class WonderfulSessionEndedError extends WonderfulError {
     super("The chat session has ended (410). A new session is needed.", {
       status: 410,
       code: "session_ended",
-      hint: "Travello will start a fresh session automatically.",
+      hint: "Iliad will start a fresh session automatically.",
       detail,
     });
     this.name = "WonderfulSessionEndedError";

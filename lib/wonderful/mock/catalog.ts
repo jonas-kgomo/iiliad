@@ -1,7 +1,7 @@
 /**
  * ──────────────────────────────────────────────────────────────────────────
  *  MOCK DATA — NOT REAL PRICES OR AVAILABILITY.
- *  Deterministic sample catalogue used by MockAdapter so Travello is fully
+ *  Deterministic sample catalogue used by MockAdapter so Iliad is fully
  *  functional without a Wonderful agent. Hotel / car supplier names are fictional.
  *  Airline names are used generically for realism only; fares are invented.
  * ──────────────────────────────────────────────────────────────────────────

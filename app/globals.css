@@ -2,7 +2,15 @@
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-serif: var(--font-geist-serif), ui-serif, Georgia, serif;
+
+  /* Tight leading by default for UI-sized text. Display sizes (3xl and up) are already tighter than this. */
+  --text-xs--line-height: 1.25;
+  --text-sm--line-height: 1.25;
+  --text-base--line-height: 1.25;
+  --text-lg--line-height: 1.25;
+  --text-xl--line-height: 1.25;
+  --text-2xl--line-height: 1.25;
 
   --color-background: #ffffff;
   --color-foreground: #1c1f1e;
@@ -66,6 +74,8 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans);
+  font-weight: 500;
+  line-height: 1.25;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -80,8 +90,11 @@ body {
   border-radius: 6px;
 }
 
+/* Geist Serif ships one weight (Regular 400). Pin it so headings never inherit the medium body weight
+   or pick up a browser-synthesised bold. */
 .font-serif {
-  font-optical-sizing: auto;
+  font-weight: 400;
+  font-synthesis-weight: none;
   letter-spacing: -0.01em;
 }
 
@@ -142,7 +155,7 @@ body {
   margin: 10px 12px;
   font-size: 13px;
 }
-.travello-pin {
+.iliad-pin {
   background: transparent;
   border: none;
 }

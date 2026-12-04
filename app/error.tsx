@@ -14,7 +14,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <TriangleAlert className="size-7" />
       </span>
       <h1 className="font-serif text-4xl">Something went wrong</h1>
-      <p className="mt-3 text-muted-foreground">An unexpected error interrupted this page. Your trips are safe — they're saved on your device.</p>
+      <p className="mt-3 leading-snug text-muted-foreground">An unexpected error interrupted this page. Your trips are safe — they're saved on your device.</p>
       <Button onClick={reset} variant="brand" size="lg" className="mt-8">
         Try again
       </Button>
