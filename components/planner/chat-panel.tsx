@@ -23,8 +23,6 @@ interface ChatPanelProps {
   error?: WorkspaceError;
   cta?: { href: string; label: string };
   onSend: (text: string) => void;
-  onPrefsChange: (patch: Partial<Trip["preferences"]>) => void;
-  onRefresh: () => void;
   onSwitchToDemo: () => void;
 }
 
@@ -79,7 +77,7 @@ function Bubble({ m, streaming }: { m: ChatMessage; streaming: boolean }) {
   );
 }
 
-export function ChatPanel({ trip, messages, suggestions, busy, status, error, cta, onSend, onPrefsChange, onRefresh, onSwitchToDemo }: ChatPanelProps) {
+export function ChatPanel({ trip, messages, suggestions, busy, status, error, cta, onSend, onSwitchToDemo }: ChatPanelProps) {
   const { store, status: apiStatus } = useIliad();
   const [input, setInput] = useState("");
   const [prefsOpen, setPrefsOpen] = useState(false);
@@ -120,13 +118,15 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="truncate font-serif text-xl leading-tight">{trip.title}</h1>
-            <p className="text-xs text-muted-foreground">Iliad concierge</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Powered by <span className="font-semibold text-brand-800">Wonderful Assistant</span>
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <Button variant="outline" size="icon-sm" aria-label="Conversation history" onClick={() => setHistoryOpen(true)}>
+            <Button variant="ghost" size="icon-sm" aria-label="Conversation history" onClick={() => setHistoryOpen(true)}>
               <History />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setPrefsOpen(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setPrefsOpen(true)}>
               <Settings2 /> Preferences
             </Button>
           </div>
@@ -226,18 +226,17 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
         </form>
       </div>
 
-      {/* preferences slide-over */}
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
-        <DialogContent side="right" className="max-w-lg">
-          <DialogTitle>Traveller preferences</DialogTitle>
-          <DialogDescription className="mb-5 mt-1 text-sm text-muted-foreground">Edit anything — mark what's essential as a must-have. Your preferences follow you into future trips.</DialogDescription>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogTitle className="pr-8">Traveller preferences</DialogTitle>
+          <DialogDescription className="mb-5 mt-1 text-sm text-muted-foreground">
+            Write what matters to you. Iliad will use it in this trip’s chat.
+          </DialogDescription>
           <PreferencesPanel
-            prefs={trip.preferences}
-            onChange={onPrefsChange}
             busy={busy}
-            onApply={() => {
+            onApply={(notes) => {
               setPrefsOpen(false);
-              onRefresh();
+              onSend(notes);
             }}
           />
         </DialogContent>

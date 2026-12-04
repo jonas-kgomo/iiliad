@@ -140,7 +140,7 @@ function reducer(state: State, action: Action): State {
 }
 
 export function useTripWorkspace(tripId: string) {
-  const { store, saveDefaultPrefs, defaultPrefs } = useIliad();
+  const { store, saveDefaultPrefs } = useIliad();
   const [state, dispatch] = useReducer(reducer, initial);
   const tripRef = useRef<Trip | null>(null);
   const busyRef = useRef(false);
@@ -268,20 +268,6 @@ export function useTripWorkspace(tripId: string) {
     }
   }, []);
 
-  // ── preferences ─────────────────────────────────────────────────────
-  const updatePreferences = useCallback(
-    (patch: Partial<TravellerPreferences>) => {
-      const trip = tripRef.current;
-      if (!trip) return;
-      const next = mergePrefs(trip.preferences, patch);
-      dispatch({ type: "trip", update: (t) => ({ ...t, preferences: next }) });
-      void saveDefaultPrefs(next);
-    },
-    [saveDefaultPrefs],
-  );
-
-  const refreshResults = useCallback(() => send("Refresh my options with my updated preferences."), [send]);
-
   const switchToDemo = useCallback(() => {
     setForceMock(true);
     dispatch({ type: "clear_error" });
@@ -292,12 +278,9 @@ export function useTripWorkspace(tripId: string) {
   return {
     ...state,
     budget,
-    defaultPrefs,
     send,
     select,
     clearSelection,
-    updatePreferences,
-    refreshResults,
     switchToDemo,
     stop: () => abortRef.current?.abort(),
   };

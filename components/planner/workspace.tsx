@@ -86,8 +86,6 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
       error={ws.error}
       cta={ws.cta}
       onSend={ws.send}
-      onPrefsChange={ws.updatePreferences}
-      onRefresh={ws.refreshResults}
       onSwitchToDemo={ws.switchToDemo}
     />
   );
