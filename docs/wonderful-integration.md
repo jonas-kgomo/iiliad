@@ -18,18 +18,19 @@ with a 10-second long poll, under the HTTP client's 20-second timeout. Without a
 workspace ID, the default remains SSE. The transport override takes precedence.
 The browser still receives Iliad's `/api/chat` stream in either case.
 
-The supplied traces confirm scoped create, send, and poll routes. Fixture tests
-cover the app's expected response schema, but those traces did not include response
-bodies or establish whether the deployment's `x-api-key` has the same access.
-Scoped SSE was not covered by the traces. Before enabling production, confirm that
-a new Preview trip receives an agent reply and a follow-up in the same session.
+Production confirmed that scoped create returns HTTP 200 with a numeric `status`
+and `data.session_id` and `data.cursor` strings. Iliad also accepts the legacy
+flat `{ session_id, cursor }` response. Poll response bodies and scoped SSE
+have not been confirmed in production. After deploying, start a new trip and
+confirm it receives an agent reply and a follow-up in the same session.
 Use a new trip for this check: an old session may belong to a different API scope.
 
 ## Capture one create-response diagnostic
 
-Iliad expects a non-empty top-level `session_id` and does not infer it from
-other fields. When Wonderful returns a successful HTTP response that fails this
-check, the server writes one `wonderful.chat.create.invalid_response` warning.
+Iliad expects a non-empty `session_id` in the `data` envelope or in the legacy
+flat response. It does not infer IDs from other fields. When Wonderful returns a
+successful HTTP response that fails this check, the server writes one
+`wonderful.chat.create.invalid_response` warning.
 It contains the upstream status, a normalized content type, and at most 32
 allowlisted field paths with types, with no field values or array contents.
 

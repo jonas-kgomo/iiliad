@@ -23,7 +23,9 @@ for (const { name, workspaceId, path } of [
     const sent = { event_id: "fixture-send", status: "accepted" };
     const polled = { events: [event], cursor: event.cursor, has_more: false };
     const fixtures = [
-      () => Response.json(created, { status: 201 }),
+      () => workspaceId
+        ? Response.json({ status: 200, data: created }, { status: 200 })
+        : Response.json(created, { status: 201 }),
       () => Response.json(sent, { status: 202 }),
       () => Response.json(sent, { status: 202 }),
       () => Response.json(polled),
@@ -95,7 +97,15 @@ test("server env selects scoped poll and legacy SSE unless overridden", async (t
 
 test("a successful create HTTP status without a usable session_id fails before any event request", async (t) => {
   const warn = t.mock.method(console, "warn", () => {});
-  for (const body of [undefined, {}, { id: sessionId }, { session_id: null }, { session_id: 123 }, { session_id: " " }]) {
+  const invalidBodies = [
+    undefined, {}, { id: sessionId }, { session_id: null }, { session_id: 123 }, { session_id: " " },
+    { status: "200", data: { session_id: sessionId, cursor } },
+    { status: 200, data: [{ session_id: sessionId, cursor }] },
+    { status: 200, data: { id: sessionId, cursor } },
+    { status: 200, data: { session: { session_id: sessionId, cursor } } },
+    { status: 200, data: { session_id: " ", cursor } },
+  ];
+  for (const body of invalidBodies) {
     const calls = [];
     const client = new WonderfulClient({
       baseUrl: origin,
@@ -118,7 +128,7 @@ test("a successful create HTTP status without a usable session_id fails before a
     });
     assert.deepEqual(calls, [["POST", `${origin}/api/workspace/fixture-workspace/v3/chat`]]);
   }
-  assert.equal(warn.mock.callCount(), 6);
+  assert.equal(warn.mock.callCount(), invalidBodies.length);
 });
 
 const diagnosticPrefix = "wonderful.chat.create.invalid_response ";
