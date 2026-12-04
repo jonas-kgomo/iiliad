@@ -59,7 +59,7 @@ export function Hero() {
             <p className="mt-3 max-w-md text-base leading-snug text-muted-foreground sm:text-lg">
               Plan a trip through South Africa in your own words.
             </p>
-            <div className="mt-6 sm:mt-8 [&>form]:squircle [&_textarea]:squircle [&_button[type=submit]]:rounded-xl [&_button[type=submit]]:squircle">
+            <div className="mt-6 sm:mt-8">
               <PlannerForm onLeaving={() => setLeaving(true)} />
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">

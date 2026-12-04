@@ -1,15 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { samplePartySize, sampleTravellerNames } from "../lib/travel-party.ts";
+import { TRIP_EXAMPLES } from "../lib/trip-examples.ts";
 
-test("the four-friend sample includes the current user, not four friends plus the user", () => {
-  const size = samplePartySize("Plan a five-day trip to Cape Town for four friends next month.");
-  assert.equal(size, 4);
-  assert.deepEqual(sampleTravellerNames(size), ["You", "Friend 1", "Friend 2", "Friend 3"]);
+test("the three actual presets each seed their expected headcount and roster", () => {
+  const rosters = {
+    friends: ["You", "Naledi", "Thabo", "Mia"],
+    solo: ["You"],
+    family: ["You", "Naledi", "Thabo"],
+  };
+  assert.equal(TRIP_EXAMPLES.length, 3);
+  for (const { id, prompt } of TRIP_EXAMPLES) {
+    const size = samplePartySize(prompt);
+    assert.equal(size, rosters[id].length);
+    assert.deepEqual(sampleTravellerNames(size), rosters[id]);
+  }
 });
 
 test("editing the example's headcount updates its placeholder roster", () => {
-  assert.deepEqual(sampleTravellerNames(samplePartySize("A trip for 3 travellers.")), ["You", "Friend 1", "Friend 2"]);
+  assert.deepEqual(sampleTravellerNames(samplePartySize("A trip for 3 travellers.")), ["You", "Naledi", "Thabo"]);
   assert.deepEqual(sampleTravellerNames(samplePartySize("A solo trip.")), ["You"]);
 });
 

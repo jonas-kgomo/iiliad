@@ -14,6 +14,7 @@ import type { Trip } from "@/lib/wonderful/types";
 import { PreferenceSummary, PreferencesPanel } from "./preferences-panel";
 import { relativeTime } from "@/lib/format";
 import { sampleTravellerNames } from "@/lib/travel-party";
+import { SampleTravellerAvatar } from "./sample-traveller-avatar";
 
 interface ChatPanelProps {
   trip: Trip;
@@ -143,12 +144,12 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
           <PreferenceSummary prefs={trip.preferences} onOpen={openPreferences} />
         </div>
         {sampleTravellers.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
             <p className="font-medium text-muted-foreground">Sample travellers</p>
-            <ul aria-label="Sample travellers" className="flex flex-wrap gap-x-2 gap-y-1">
+            <ul aria-label="Sample travellers" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               {sampleTravellers.map((name, i) => (
-                <li key={name}>
-                  {i > 0 && <span className="mr-2 text-muted-foreground" aria-hidden>·</span>}
+                <li key={name} className="flex items-center gap-1.5 font-medium">
+                  <SampleTravellerAvatar index={i} name={name} />
                   {name}
                 </li>
               ))}

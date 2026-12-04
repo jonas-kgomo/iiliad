@@ -32,7 +32,9 @@ export function samplePartySize(text: string): number | undefined {
   return isSampleSize(size) ? size : undefined;
 }
 
+const SAMPLE_NAMES = ["You", "Naledi", "Thabo", "Mia", "Aisha", "Luca", "Lerato", "Sam", "Sofia", "Sipho", "Jade", "Theo"];
+
 export function sampleTravellerNames(size: number): string[] {
   if (!isSampleSize(size)) return [];
-  return Array.from({ length: size }, (_, i) => (i === 0 ? "You" : `Friend ${i}`));
+  return SAMPLE_NAMES.slice(0, size);
 }
