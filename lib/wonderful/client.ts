@@ -6,7 +6,7 @@
  * Chat base: /api/v3/chat or /api/workspace/{workspace_id}/v3/chat.
  *   POST {chatBase}               create session   -> { status, data: { session_id, cursor } } or legacy flat shape
  *   POST {chatBase}/{session_id}  send event       -> { event_id, status }
- *   GET  {chatBase}/{session_id}  poll / long-poll -> { events, cursor, has_more }
+ *   GET  {chatBase}/{session_id}  poll / long-poll -> { events, cursor, has_more }, flat or in { status, data }
  *   GET  {chatBase}/{session_id}  Accept: text/event-stream (SSE)
  * Auth: `x-api-key` header on every request.
  * Errors: 400 invalid, 401 bad key, 403 missing permission, 404 agent/session not found,
@@ -14,6 +14,9 @@
  */
 import type {
   ChatEvent,
+  ChatEventActionType,
+  ChatEventDataType,
+  ChatSpeaker,
   PollEventsResponse,
   SendMessageRequest,
   SendMessageResponse,
@@ -168,7 +171,7 @@ function createResponseShape(body: unknown) {
   return { bodyType: shapeType(body), fields, truncated };
 }
 
-function createResponseContentType(header: string | null): string {
+function responseContentType(header: string | null): string {
   const mediaType = header?.split(";", 1)[0].trim().toLowerCase();
   switch (mediaType) {
     case "application/json":
@@ -205,7 +208,7 @@ function parseCreatedSession(body: unknown, res: Response): StartSessionResponse
   if (!result) {
     console.warn(`wonderful.chat.create.invalid_response ${JSON.stringify({
       status: res.status,
-      contentType: createResponseContentType(res.headers.get("content-type")),
+      contentType: responseContentType(res.headers.get("content-type")),
       ...createResponseShape(body),
     })}`);
     throw new WonderfulError("Wonderful did not return a session ID when creating the chat.", {
@@ -215,6 +218,120 @@ function parseCreatedSession(body: unknown, res: Response): StartSessionResponse
     });
   }
   return result;
+}
+
+const speakers = ["customer", "agent", "system", "human_agent"] as const satisfies readonly ChatSpeaker[];
+const eventTypes = [
+  "text", "text_delta", "text_delta_retract", "image", "document", "voice", "audio", "action", "location",
+  "error", "function_call", "system_prompt", "resource_attachment", "form_reply", "assistant_presence_change",
+  "assistant_typing", "ui",
+] as const satisfies readonly ChatEventDataType[];
+const actionTypes = ["start", "end", "hangup", "forward", "processing_status"] as const satisfies readonly ChatEventActionType[];
+
+function isOneOf(value: unknown, allowed: readonly string[]): boolean {
+  return typeof value === "string" && allowed.includes(value);
+}
+
+function optionalStrings(obj: Record<string, unknown>, fields: readonly string[]): boolean {
+  return fields.every((key) => obj[key] === undefined || typeof obj[key] === "string");
+}
+
+function isPollEvent(value: unknown): value is ChatEvent {
+  const event = asRecord(value);
+  const data = asRecord(event?.data);
+  if (!event || !data || !isOneOf(data.type, eventTypes)) return false;
+  if (!optionalStrings(event, ["event_id", "session_id", "cursor"]) ||
+      !optionalStrings(data, ["text", "message_id", "media_url", "file_name"])) return false;
+  if (event.speaker !== undefined && !isOneOf(event.speaker, speakers)) return false;
+  if (event.created_at !== undefined && !Number.isFinite(event.created_at)) return false;
+  if (event.metadata !== undefined && !asRecord(event.metadata)) return false;
+  if (event.author !== undefined) {
+    const author = asRecord(event.author);
+    if (!author || !isOneOf(author.type, ["agent", "human"]) || !optionalStrings(author, ["display_name"])) return false;
+  }
+  if (data.action !== undefined) {
+    const action = asRecord(data.action);
+    if (!action || !isOneOf(action.type, actionTypes) ||
+        (action.metadata !== undefined && !asRecord(action.metadata))) return false;
+  }
+  if (data.links !== undefined) {
+    if (!Array.isArray(data.links) || !data.links.every((value: unknown) => {
+      const link = asRecord(value);
+      return link && typeof link.label === "string" && typeof link.url === "string" &&
+        (link.style === undefined || isOneOf(link.style, ["default", "primary"]));
+    })) return false;
+  }
+  return true;
+}
+
+function readPolledEvents(result: Record<string, unknown> | undefined): PollEventsResponse | undefined {
+  if (!result) return undefined;
+  const { events, cursor, has_more } = result;
+  if (typeof cursor !== "string" || !cursor.trim() || typeof has_more !== "boolean" ||
+      !Array.isArray(events) || !events.every(isPollEvent)) return undefined;
+  return { events, cursor, has_more };
+}
+
+const pollShapeFields = [
+  "status", "data", "events", "cursor", "has_more", "next_cursor", "nextCursor", "hasMore",
+  "result", "response", "payload", "body", "items", "messages", "error", "message",
+] as const;
+const maxPollShapeFields = 32;
+
+function pollResponseShape(body: unknown) {
+  const fields: Record<string, string> = {};
+  let count = 0;
+  let truncated = false;
+  function record(value: unknown, keys: readonly string[], path = "") {
+    const obj = asRecord(value);
+    if (!obj) return;
+    for (const key of keys) {
+      if (!Object.hasOwn(obj, key)) continue;
+      if (count === maxPollShapeFields) {
+        truncated = true;
+        return;
+      }
+      fields[`${path}${key}`] = shapeType(obj[key]);
+      count++;
+    }
+  }
+  const root = asRecord(body);
+  record(root, pollShapeFields);
+  record(root?.data, pollShapeFields, "data.");
+  for (const [result, path] of [[root, ""], [asRecord(root?.data), "data."]] as const) {
+    // Sample one position per events array; never log indices, counts, or values.
+    const events = result?.events;
+    if (!Array.isArray(events) || !events.length) continue;
+    const eventPath = `${path}events[].`;
+    const first = events[0];
+    if (count < maxPollShapeFields) {
+      fields[`${path}events[]`] = shapeType(first);
+      count++;
+    } else {
+      truncated = true;
+    }
+    record(first, ["event_id", "session_id", "cursor", "speaker", "data", "author", "metadata", "created_at"], eventPath);
+    record(asRecord(first)?.data, ["type", "text", "message_id", "action", "links", "ui"], `${eventPath}data.`);
+  }
+  return { bodyType: shapeType(body), fields, truncated };
+}
+
+function parsePolledEvents(body: unknown, res: Response): PollEventsResponse {
+  const root = asRecord(body);
+  const result = readPolledEvents(root) ??
+    (Number.isFinite(root?.status) ? readPolledEvents(asRecord(root?.data)) : undefined);
+  if (result) return result;
+
+  console.warn(`wonderful.chat.poll.invalid_response ${JSON.stringify({
+    status: res.status,
+    contentType: responseContentType(res.headers.get("content-type")),
+    ...pollResponseShape(body),
+  })}`);
+  throw new WonderfulError("Wonderful returned an invalid chat poll response.", {
+    status: 502,
+    code: "invalid_poll_response",
+    hint: "Check the Wonderful event poll response for events, cursor, and has_more.",
+  });
 }
 
 function messageOf(body: unknown): string {
@@ -321,7 +438,7 @@ export class WonderfulClient {
     const q = new URLSearchParams({ cursor });
     if (opts.block) q.set("block", String(Math.min(30, opts.block)));
     if (opts.limit) q.set("limit", String(opts.limit));
-    return this.request<PollEventsResponse>("poll", "GET", `${this.sessionPath(sessionId)}?${q}`, undefined, opts.signal);
+    return this.request("poll", "GET", `${this.sessionPath(sessionId)}?${q}`, undefined, opts.signal, parsePolledEvents);
   }
 
   /**

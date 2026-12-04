@@ -28,7 +28,7 @@ for (const { name, workspaceId, path } of [
         : Response.json(created, { status: 201 }),
       () => Response.json(sent, { status: 202 }),
       () => Response.json(sent, { status: 202 }),
-      () => Response.json(polled),
+      () => Response.json(workspaceId ? { status: 200, data: polled } : polled),
       () => new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { "content-type": "text/event-stream" } }),
     ];
     const calls = [];
@@ -209,6 +209,153 @@ test("create still supports the existing starting cursor fallback", async () => 
     fetchImpl: async () => Response.json({ session_id: sessionId }, { status: 201 }),
   });
   assert.deepEqual(await client.createSession({}), { session_id: sessionId, cursor: "0-0" });
+});
+
+const pollDiagnosticPrefix = "wonderful.chat.poll.invalid_response ";
+
+test("poll preserves opaque cursors, empty pages, event data, and flat response precedence", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const page = { events: [], cursor: " opaque+page/cursor ", has_more: true };
+  const richEvent = {
+    ...event,
+    session_id: sessionId,
+    author: { type: "agent", display_name: "Fixture agent" },
+    metadata: { travello: { suggestions: ["Another place"] } },
+    created_at: 1700000000,
+    data: {
+      ...event.data,
+      message_id: "fixture-message",
+      links: [{ label: "Fixture link", url: "https://example.test", style: "primary" }],
+      ui: { arbitrary: ["opaque"] },
+    },
+  };
+  const flat = {
+    events: [{ data: { type: "action", action: { type: "processing_status", metadata: { status: "Thinking" } } } }, richEvent],
+    cursor: "opaque-checkpoint",
+    has_more: false,
+  };
+  const bodies = [{ status: 200, data: page }, { ...flat, status: 200, data: page }];
+  const urls = [];
+  const client = new WonderfulClient({
+    baseUrl: origin, apiKey, agentId,
+    fetchImpl: async (url) => {
+      urls.push(new URL(url));
+      return Response.json(bodies.shift());
+    },
+  });
+  const empty = await client.pollEvents(sessionId);
+  assert.deepEqual(empty, page);
+  assert.deepEqual(await client.pollEvents(sessionId, empty.cursor, { block: 45, limit: 3 }), flat);
+  assert.deepEqual(urls.map(({ searchParams }) => Object.fromEntries(searchParams)), [
+    { cursor: "0-0" }, { cursor: page.cursor, block: "30", limit: "3" },
+  ]);
+  assert.equal(warn.mock.callCount(), 0);
+});
+
+test("poll rejects malformed success bodies instead of treating them as empty pages", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const page = { events: [event], cursor, has_more: false };
+  const invalidBodies = [
+    undefined, null, [], {}, "not JSON", { ...page, events: {} }, { ...page, events: "not an array" },
+    { events: [], has_more: false }, { ...page, cursor: 9 }, { ...page, cursor: " " },
+    { events: [], cursor }, { ...page, has_more: "false" },
+    ...[null, [], {}, { data: [] }, { data: {} }, { data: { type: "unknown" } },
+      { ...event, cursor: 8 }, { ...event, speaker: "unknown" },
+      { ...event, data: { type: "text", text: {} } },
+      { ...event, data: { type: "text_delta", message_id: 7 } },
+      { ...event, data: { type: "text", links: [null] } },
+      { ...event, data: { type: "action", action: { type: "end", metadata: [] } } },
+    ].map((badEvent) => ({ ...page, events: [event, badEvent] })),
+    { data: page }, { status: "200", data: page }, { status: 200, data: [page] },
+    { status: 200, cursor, has_more: false, data: { events: [] } },
+    { status: 200, data: { messages: [], next_cursor: cursor, hasMore: false } },
+    { status: 200, data: { data: page } },
+    { status: 200, result: page },
+    { status: 200, data: { ...page, events: [{ data: { type: 9 } }] } },
+  ];
+  for (const body of invalidBodies) {
+    const client = new WonderfulClient({
+      baseUrl: origin, apiKey, agentId,
+      fetchImpl: async () => body === undefined ? new Response(null, { status: 204 }) : Response.json(body),
+    });
+    await assert.rejects(client.pollEvents(sessionId, cursor), {
+      status: 502,
+      code: "invalid_poll_response",
+      message: "Wonderful returned an invalid chat poll response.",
+      detail: undefined,
+    });
+  }
+  assert.equal(warn.mock.callCount(), invalidBodies.length);
+});
+
+test("poll diagnostics allowlist types, sample one event, and redact upstream data", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const responses = [
+    Response.json({
+      status: 314159,
+      data: {
+        events: [
+          { event_id: "private-fixture-event", session_id: sessionId, cursor, speaker: "agent",
+            data: { type: "text", text: "private-fixture-reply", message_id: "private-fixture-message",
+              links: [{ label: "private-fixture-link" }], ["private-fixture-key"]: true },
+            metadata: { ["private-fixture-metadata-key"]: "private-fixture-metadata" },
+          },
+          { author: { display_name: "private-fixture-author" } },
+        ],
+        cursor: null,
+        hasMore: false,
+        [sessionId]: "private-fixture-session",
+      },
+      error: "private-fixture-error",
+    }, { headers: { "content-type": "application/x-private-fixture+json; token=private-fixture-header" } }),
+    new Response("<html>private-fixture-page</html>", { headers: { "content-type": "text/html; token=private-fixture-header" } }),
+    new Response('{"status":1e999,"data":{"events":[],"cursor":"private-fixture-cursor","has_more":false}}'),
+    new Response(null, { status: 403 }),
+  ];
+  const client = new WonderfulClient({
+    baseUrl: origin, apiKey, agentId, fetchImpl: async () => responses.shift(),
+  });
+  for (let i = 0; i < 3; i++) await assert.rejects(client.pollEvents(sessionId), { code: "invalid_poll_response" });
+  await assert.rejects(client.pollEvents(sessionId), { code: "forbidden" });
+  assert.equal(warn.mock.callCount(), 3);
+  for (const { arguments: args } of warn.mock.calls) {
+    assert.equal(args.length, 1);
+    assert.ok(args[0].startsWith(pollDiagnosticPrefix));
+    for (const value of ["private-fixture", sessionId, cursor, apiKey, "314159"]) assert.ok(!args[0].includes(value));
+  }
+  const [shaped, html] = warn.mock.calls.map(({ arguments: [line] }) => JSON.parse(line.slice(pollDiagnosticPrefix.length)));
+  assert.deepEqual(shaped, {
+    status: 200,
+    contentType: "other-json",
+    bodyType: "object",
+    fields: {
+      status: "number", data: "object", error: "string", "data.events": "array", "data.cursor": "null", "data.hasMore": "boolean",
+      "data.events[]": "object", "data.events[].event_id": "string", "data.events[].session_id": "string",
+      "data.events[].cursor": "string", "data.events[].speaker": "string", "data.events[].data": "object",
+      "data.events[].metadata": "object", "data.events[].data.type": "string", "data.events[].data.text": "string",
+      "data.events[].data.message_id": "string", "data.events[].data.links": "array",
+    },
+    truncated: false,
+  });
+  assert.deepEqual(html, { status: 200, contentType: "text/html", bodyType: "string", fields: {}, truncated: false });
+});
+
+test("poll diagnostics cap allowlisted paths even when both layers contain all candidates", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const leaf = {
+    status: "private", data: {}, events: [event], cursor: null, has_more: null, next_cursor: null, nextCursor: null, hasMore: null,
+    result: {}, response: {}, payload: {}, body: {}, items: [], messages: [], error: "", message: "",
+  };
+  const client = new WonderfulClient({
+    baseUrl: origin, apiKey, agentId,
+    fetchImpl: async () => Response.json({ ...leaf, data: leaf }),
+  });
+  await assert.rejects(client.pollEvents(sessionId), { code: "invalid_poll_response" });
+  const [line] = warn.mock.calls[0].arguments;
+  const { fields, truncated } = JSON.parse(line.slice(pollDiagnosticPrefix.length));
+  assert.equal(Object.keys(fields).length, 32);
+  assert.equal(truncated, true);
+  assert.ok(!line.includes("private"));
 });
 
 test("404 errors distinguish create, send, poll, and stream", async () => {
