@@ -24,7 +24,7 @@ export function BudgetBar({ trip, budget, onRemove }: { trip: Trip; budget: Budg
             <div className="mb-3 flex items-start gap-2.5 rounded-2xl bg-red-50 px-3.5 py-2.5 text-[13px] text-red-800">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" />
               <p>
-                You're <b>{formatZar(Math.abs(budget.remainingZar ?? 0))}</b> over your {formatZar(budget.budgetZar)} budget. Try a cheaper hotel or ask Travello to “find cheaper options”.
+                You're <b>{formatZar(Math.abs(budget.remainingZar ?? 0))}</b> over your {formatZar(budget.budgetZar)} budget. Try a cheaper hotel or ask Iliad to “find cheaper options”.
               </p>
             </div>
           </motion.div>

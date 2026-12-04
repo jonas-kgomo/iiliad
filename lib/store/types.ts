@@ -18,7 +18,7 @@ export interface Profile {
   homeCity?: string;
 }
 
-export interface TravelloStore {
+export interface IliadStore {
   readonly kind: "local" | "supabase";
   getProfile(): Promise<Profile>;
   saveProfile(p: Profile): Promise<Profile>;

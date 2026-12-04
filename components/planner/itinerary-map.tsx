@@ -24,7 +24,7 @@ function pin(kind: keyof typeof GLYPHS | "day", opts: { label?: string; dim?: bo
       ? `<span style="font:600 12px Inter,system-ui,sans-serif;color:${fg}">${opts.label ?? ""}</span>`
       : `<svg width="${size * 0.5}" height="${size * 0.5}" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[kind]}</svg>`;
   return L.divIcon({
-    className: "travello-pin",
+    className: "iliad-pin",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],

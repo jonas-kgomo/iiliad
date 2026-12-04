@@ -35,7 +35,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
             <div className="text-white">
               <p className="text-xs font-medium uppercase tracking-wider text-white/80">{d.region}</p>
               <h1 className="mt-1 font-serif text-5xl leading-none sm:text-7xl">{d.name}</h1>
-              <p className="mt-3 max-w-xl text-lg text-white/90">{d.tagline}</p>
+              <p className="mt-3 max-w-xl text-lg leading-snug text-white/90">{d.tagline}</p>
             </div>
             <SaveButton slug={d.slug} name={d.name} className="size-12 shrink-0" />
           </div>
@@ -44,7 +44,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
 
       <div className="mx-auto grid max-w-7xl gap-12 px-4 pt-12 sm:px-6 lg:grid-cols-[1.6fr_1fr]">
         <div>
-          <p className="text-lg leading-relaxed">{d.description}</p>
+          <p className="text-lg leading-snug">{d.description}</p>
 
           <h2 className="mb-5 mt-12 font-serif text-3xl">Don't miss</h2>
           <ul className="grid gap-5 sm:grid-cols-3">
@@ -55,7 +55,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
                 </div>
                 <div className="p-4">
                   <h3 className="font-semibold">{h.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{h.blurb}</p>
+                  <p className="mt-1 text-sm leading-snug text-muted-foreground">{h.blurb}</p>
                 </div>
               </li>
             ))}

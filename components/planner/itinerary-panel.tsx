@@ -178,11 +178,11 @@ export function ItineraryPanel({ trip, budget, busy, mode, onSelect, onRemove, o
 
         {/* live mode, no structured data yet */}
         {live && trip.awaitingStructured && noResultsYet && (
-          <div className="mb-6 rounded-3xl border border-amber-200 bg-amber-50/60 p-5 text-sm text-amber-900" role="status">
+          <div className="mb-6 rounded-3xl border border-amber-200 bg-amber-50/60 p-5 text-sm leading-snug text-amber-900" role="status">
             <div className="mb-1.5 flex items-center gap-2 font-medium">
               <Hourglass className="size-4" /> Waiting for structured results
             </div>
-            The Travello agent replied in the chat, but didn't return structured flights, stays or cars. Nothing is shown here until the agent provides real data — we never invent prices in live mode.
+            The Iliad agent replied in the chat, but didn't return structured flights, stays or cars. Nothing is shown here until the agent provides real data — we never invent prices in live mode.
           </div>
         )}
 
@@ -247,7 +247,7 @@ export function ItineraryPanel({ trip, budget, busy, mode, onSelect, onRemove, o
           <Section n={5} title="Day by day" icon={<CalendarDays />} meta={trip.itinerary.length ? `${trip.itinerary.length} days` : undefined}>
             {trip.itinerary.length === 0 ? (
               <Empty icon={<MapIcon />}>
-                Once your flights and stay are chosen, Travello drafts a day-by-day plan with places on the map.
+                Once your flights and stay are chosen, Iliad drafts a day-by-day plan with places on the map.
                 {has.hotel && (
                   <button type="button" className="mt-1.5 flex items-center gap-1 font-medium text-brand-700 underline-offset-2 hover:underline cursor-pointer" onClick={() => onSend("Plan my days")}>
                     <Sparkles className="size-3.5" /> Plan my days
@@ -261,7 +261,7 @@ export function ItineraryPanel({ trip, budget, busy, mode, onSelect, onRemove, o
                     <span className="absolute left-0 top-0 flex size-7 items-center justify-center rounded-full border-2 border-brand-600 bg-white text-xs font-semibold text-brand-700">{d.day}</span>
                     <h3 className="font-semibold leading-7">
                       {d.title}
-                      {d.date && <span className="ml-2 text-[13px] font-normal text-muted-foreground">{formatDate(d.date, { weekday: "short" })}</span>}
+                      {d.date && <span className="ml-2 text-[13px] font-medium text-muted-foreground">{formatDate(d.date, { weekday: "short" })}</span>}
                     </h3>
                     <ul className="mt-2 space-y-2.5">
                       {d.items.map((it) => (

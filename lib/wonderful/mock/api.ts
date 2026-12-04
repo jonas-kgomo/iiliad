@@ -29,8 +29,8 @@ import type {
 } from "@/lib/wonderful/types";
 import { DEFAULT_PREFERENCES } from "@/lib/wonderful/types";
 
-const g = globalThis as unknown as { __travelloMock?: { trips: Map<string, Trip>; checkouts: Map<string, Checkout> } };
-const db = (g.__travelloMock ??= { trips: new Map(), checkouts: new Map() });
+const g = globalThis as unknown as { __iliadMock?: { trips: Map<string, Trip>; checkouts: Map<string, Checkout> } };
+const db = (g.__iliadMock ??= { trips: new Map(), checkouts: new Map() });
 
 export class MockNotFoundError extends Error {}
 

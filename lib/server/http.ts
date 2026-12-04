@@ -17,5 +17,5 @@ export function jsonError(e: unknown) {
 }
 
 export function forceMock(req: Request): boolean {
-  return req.headers.get("x-travello-force-mock") === "1";
+  return req.headers.get("x-iliad-force-mock") === "1";
 }

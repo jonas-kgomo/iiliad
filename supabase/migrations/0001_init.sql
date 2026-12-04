@@ -1,5 +1,5 @@
 -- ============================================================================
--- Travello — initial schema
+-- Iliad — initial schema
 -- Tables: profiles, trips, trip_participants, traveller_preferences, traveller_budgets (private),
 --         availability, conversations, messages, travel_options, selected_items, saved_destinations
 -- Row-level security:

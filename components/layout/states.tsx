@@ -15,7 +15,7 @@ export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: 
       <div className="max-w-2xl">
         {eyebrow && <p className="mb-1 text-xs font-medium uppercase tracking-wide text-brand-700">{eyebrow}</p>}
         <h1 className="font-serif text-4xl leading-tight sm:text-5xl">{title}</h1>
-        {description && <p className="mt-2 text-muted-foreground">{description}</p>}
+        {description && <p className="mt-2 leading-snug text-muted-foreground">{description}</p>}
       </div>
       {action}
     </header>
@@ -28,7 +28,7 @@ export function EmptyState({ icon, title, description, action }: { icon: ReactNo
     <div className="flex flex-col items-center rounded-3xl border border-dashed border-input px-6 py-16 text-center">
       <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-tint text-brand-700 [&_svg]:size-7">{icon}</span>
       <h2 className="font-serif text-2xl">{title}</h2>
-      {description && <p className="mt-1.5 max-w-md text-muted-foreground">{description}</p>}
+      {description && <p className="mt-1.5 max-w-md leading-snug text-muted-foreground">{description}</p>}
       {action && (
         <div className="mt-6">
           {isLink ? (
@@ -51,7 +51,7 @@ export function ErrorState({ title = "Something went wrong", message, onRetry }:
         <TriangleAlert className="size-7" />
       </span>
       <h2 className="font-serif text-2xl">{title}</h2>
-      {message && <p className="mt-1.5 max-w-md text-muted-foreground">{message}</p>}
+      {message && <p className="mt-1.5 max-w-md leading-snug text-muted-foreground">{message}</p>}
       <div className="mt-6 flex gap-2">
         {onRetry && (
           <Button variant="brand" onClick={onRetry}>

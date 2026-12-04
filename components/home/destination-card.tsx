@@ -5,11 +5,11 @@ import Link from "next/link";
 import { ArrowUpRight, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 import type { Destination } from "@/lib/destinations";
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 import { cn } from "@/lib/utils";
 
 export function SaveButton({ slug, name, className }: { slug: string; name: string; className?: string }) {
-  const { saved, toggleSaved } = useTravello();
+  const { saved, toggleSaved } = useIliad();
   const on = saved.includes(slug);
   return (
     <button

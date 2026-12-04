@@ -7,7 +7,7 @@ import { ArrowUp, Compass, History, Loader2, Plus, Settings2, TriangleAlert } fr
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { ChatMessage } from "@/lib/store";
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 import type { WorkspaceError } from "@/lib/state/use-trip";
 import { cn } from "@/lib/utils";
 import type { Trip } from "@/lib/wonderful/types";
@@ -40,7 +40,7 @@ function Bubble({ m, streaming }: { m: ChatMessage; streaming: boolean }) {
   if (m.role === "user") {
     return (
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg bg-charcoal px-4 py-2.5 text-[15px] leading-relaxed text-white">{m.text}</p>
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg bg-charcoal px-4 py-2.5 text-[15px] leading-snug text-white">{m.text}</p>
       </motion.div>
     );
   }
@@ -55,7 +55,7 @@ function Bubble({ m, streaming }: { m: ChatMessage; streaming: boolean }) {
         <Avatar />
       )}
       <div className="min-w-0 max-w-[88%]">
-        <div className={cn("space-y-2.5 rounded-3xl rounded-tl-lg px-4 py-3 text-[15px] leading-relaxed", isError ? "bg-amber-50 text-amber-900" : "bg-muted text-foreground")}>
+        <div className={cn("space-y-2.5 rounded-3xl rounded-tl-lg px-4 py-3 text-[15px] leading-snug", isError ? "bg-amber-50 text-amber-900" : "bg-muted text-foreground")}>
           {m.text.split(/\n{2,}/).map((p, i, arr) => (
             <p key={i} className="whitespace-pre-wrap">
               {p}
@@ -80,7 +80,7 @@ function Bubble({ m, streaming }: { m: ChatMessage; streaming: boolean }) {
 }
 
 export function ChatPanel({ trip, messages, suggestions, busy, status, error, cta, onSend, onPrefsChange, onRefresh, onSwitchToDemo }: ChatPanelProps) {
-  const { store, status: apiStatus } = useTravello();
+  const { store, status: apiStatus } = useIliad();
   const [input, setInput] = useState("");
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -114,13 +114,13 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
   const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
 
   return (
-    <section className="flex h-full min-h-0 flex-col bg-white" aria-label="Conversation with Travello">
+    <section className="flex h-full min-h-0 flex-col bg-white" aria-label="Conversation with Iliad">
       {/* header */}
       <div className="border-b border-border px-4 pb-3 pt-3.5 sm:px-5">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="truncate font-serif text-xl leading-tight">{trip.title}</h1>
-            <p className="text-xs text-muted-foreground">Travello concierge</p>
+            <p className="text-xs text-muted-foreground">Iliad concierge</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <Button variant="outline" size="icon-sm" aria-label="Conversation history" onClick={() => setHistoryOpen(true)}>
@@ -158,7 +158,7 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
           )}
         </AnimatePresence>
         {error && error.recoverable && (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 text-sm text-amber-900">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 text-sm leading-snug text-amber-900">
             {error.hint && <p className="mb-2 text-[13px]">{error.hint}</p>}
             <div className="flex flex-wrap gap-2">
               {apiStatus?.canFallbackToMock && apiStatus.mode === "live" && (
@@ -216,7 +216,7 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
               }
             }}
             rows={1}
-            aria-label="Message Travello"
+            aria-label="Message Iliad"
             placeholder="Ask for changes, e.g. “direct flights only” or “add a car”"
             className="max-h-36 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[15px] outline-none placeholder:text-muted-foreground/70"
           />

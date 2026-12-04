@@ -1,5 +1,5 @@
 /**
- * Travello ⇄ Wonderful adapter layer.
+ * Iliad ⇄ Wonderful adapter layer.
  *
  *   TravelAgentAdapter ─┬─ MockAdapter  (clearly labelled MOCK: scripted concierge + sample SA travel data)
  *                       └─ LiveAdapter  (real Wonderful Chat API v3 via ./client.ts)
@@ -31,7 +31,7 @@ import { runMockTurn, skillForStage } from "./mock/engine";
 import {
   DEFAULT_PREFERENCES,
   TIMEZONE,
-  TRAVELLO_SKILLS,
+  ILIAD_SKILLS,
   type AdapterStatus,
   type Checkout,
   type CheckoutStatus,
@@ -79,7 +79,7 @@ export class MockAdapter implements TravelAgentAdapter {
       hasApiKey: !!env.apiKey,
       hasAgentId: !!env.agentId,
       apiUrl: env.apiUrl,
-      skills: TRAVELLO_SKILLS,
+      skills: ILIAD_SKILLS,
       missing: [],
       message: "Mock mode — scripted concierge with sample South African travel data. Set WONDERFUL_MODE=live to use the real agent.",
     };
@@ -118,10 +118,10 @@ export class MockAdapter implements TravelAgentAdapter {
 //  STRUCTURED RESULT PARSING  — the ONE place that turns agent output into travel data
 // ═════════════════════════════════════════════════════════════════════════
 /**
- * TODO(wonderful-agent): confirm the exact structured-result format with the Travello agent's configuration.
+ * TODO(wonderful-agent): confirm the exact structured-result format with the Iliad agent's configuration.
  *
  * The Chat API returns the agent's TEXT (+ `links`, + optional generative `ui` payloads). It does NOT
- * return flight/hotel/car JSON. Until the agent is configured to emit a documented structure, Travello
+ * return flight/hotel/car JSON. Until the agent is configured to emit a documented structure, Iliad
  * accepts structured data from exactly two places and NOTHING is invented if they're absent:
  *
  *   1. A fenced code block in the agent's message, tagged `travello` (or `json` containing a top-level
@@ -133,6 +133,10 @@ export class MockAdapter implements TravelAgentAdapter {
  *        ```
  *
  *   2. `event.metadata.travello` on the agent event (same shape).
+ *
+ * The `travello` tag/key, `app: "travello"` and `travello_structured_v1` are wire identifiers shared with
+ * the Wonderful agent's configuration. They keep the product's original name on purpose: renaming them
+ * here without changing the agent would silently drop all structured results.
  *
  * Generative `ui` payloads (data.ui) are A2UI widget payloads meant for Wonderful's hosted renderer
  * (@wonderful/genui-react); they are intentionally NOT interpreted here.
@@ -303,11 +307,11 @@ export class LiveAdapter implements TravelAgentAdapter {
       hasApiKey: !!env.apiKey,
       hasAgentId: !!env.agentId,
       apiUrl: env.apiUrl,
-      skills: TRAVELLO_SKILLS,
+      skills: ILIAD_SKILLS,
       missing,
       message: missing.length
         ? `Live mode is selected but ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not set.`
-        : "Live mode — chatting with the Wonderful Travello agent. Chat permission (agents.chats:create) is verified on first message.",
+        : "Live mode — chatting with the Wonderful Iliad agent. Chat permission (agents.chats:create) is verified on first message.",
     };
   }
 
@@ -343,7 +347,7 @@ export class LiveAdapter implements TravelAgentAdapter {
         startedNew = true;
       }
       yield { type: "meta", conversationId: sessionId, mode: "live", skill };
-      if (startedNew) yield { type: "status", text: "Connected to the Travello agent…" };
+      if (startedNew) yield { type: "status", text: "Connected to the Iliad agent…" };
       yield* this.consumeTurn(client, sessionId, cursor, req, signal);
     } catch (e) {
       yield errorChunk(e);
@@ -394,7 +398,7 @@ export class LiveAdapter implements TravelAgentAdapter {
             const t = d.action?.type;
             if (t === "processing_status") {
               const label = (d.action?.metadata as any)?.status ?? (d.action?.metadata as any)?.text;
-              yield { type: "status", text: typeof label === "string" ? label : "Travello is thinking…" };
+              yield { type: "status", text: typeof label === "string" ? label : "Iliad is thinking…" };
             } else if (t === "end" || t === "forward") {
               ended = true;
               yield {
@@ -425,7 +429,7 @@ export class LiveAdapter implements TravelAgentAdapter {
             yield { type: "error", code: "agent_error", message: d.text ?? "The agent reported an error.", recoverable: true };
             break;
           default:
-            break; // ui / media / presence events are not rendered by Travello yet
+            break; // ui / media / presence events are not rendered by Iliad yet
         }
         if (ended) break;
       }
@@ -509,7 +513,7 @@ export class LiveAdapter implements TravelAgentAdapter {
     const checkout = result.structured?.checkout;
     if (!checkout || !checkout.paymentUrl) {
       throw new WonderfulError(
-        "The agent did not return a checkout with a payment URL. Travello never builds payment links itself. Confirm the agent's structured checkout format (see README).",
+        "The agent did not return a checkout with a payment URL. Iliad never builds payment links itself. Confirm the agent's structured checkout format (see README).",
         { status: 502, code: "no_structured_result", detail: result.text?.slice(0, 300) },
       );
     }

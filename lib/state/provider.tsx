@@ -1,14 +1,14 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getStore, type Profile, type TravelloStore } from "@/lib/store";
+import { getStore, type Profile, type IliadStore } from "@/lib/store";
 import { STORE_EVENT } from "@/lib/store/local";
 import { DEFAULT_PREFERENCES, type TravellerPreferences, type Trip } from "@/lib/wonderful/types";
 import { uid } from "@/lib/utils";
 import { apiCreateTrip, apiStatus, getForceMock, type WonderfulStatus } from "./api";
 
-interface TravelloContextValue {
-  store: TravelloStore;
+interface IliadContextValue {
+  store: IliadStore;
   ready: boolean;
   profile: Profile | null;
   updateProfile: (p: Partial<Profile>) => Promise<void>;
@@ -21,14 +21,14 @@ interface TravelloContextValue {
   createTrip: (opts?: { title?: string; prompt?: string; preferences?: Partial<TravellerPreferences>; groupCode?: string }) => Promise<Trip>;
 }
 
-const Ctx = createContext<TravelloContextValue | null>(null);
+const Ctx = createContext<IliadContextValue | null>(null);
 
 /** Preferences that follow the traveller across trips. Trip-specific fields (dates) are not carried over. */
 export function persistentPrefs(p: TravellerPreferences): TravellerPreferences {
   return { ...p, startDate: undefined, endDate: undefined, tripDays: undefined, destination: undefined };
 }
 
-export function TravelloProvider({ children }: { children: ReactNode }) {
+export function IliadProvider({ children }: { children: ReactNode }) {
   const store = useMemo(() => getStore(), []);
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -47,7 +47,7 @@ export function TravelloProvider({ children }: { children: ReactNode }) {
         setDefaultPrefs(prefs);
         setSaved(s);
       } catch (e) {
-        console.warn("[travello] store init failed", e);
+        console.warn("[iliad] store init failed", e);
       } finally {
         if (alive) setReady(true);
       }
@@ -63,11 +63,11 @@ export function TravelloProvider({ children }: { children: ReactNode }) {
       if (key === "prefs") store.getDefaultPreferences().then((p) => alive && setDefaultPrefs(p));
       if (key === "profile") store.getProfile().then((p) => alive && setProfile(p));
     };
-    window.addEventListener("travello:forcemock", onForce);
+    window.addEventListener("iliad:forcemock", onForce);
     window.addEventListener(STORE_EVENT, onStore);
     return () => {
       alive = false;
-      window.removeEventListener("travello:forcemock", onForce);
+      window.removeEventListener("iliad:forcemock", onForce);
       window.removeEventListener(STORE_EVENT, onStore);
     };
   }, [store]);
@@ -98,7 +98,7 @@ export function TravelloProvider({ children }: { children: ReactNode }) {
     [store],
   );
 
-  const createTrip = useCallback<TravelloContextValue["createTrip"]>(
+  const createTrip = useCallback<IliadContextValue["createTrip"]>(
     async (opts = {}) => {
       const preferences: Partial<TravellerPreferences> = { ...defaultPrefs, ...opts.preferences, mandatory: { ...defaultPrefs.mandatory, ...opts.preferences?.mandatory } };
       let trip: Trip;
@@ -130,15 +130,15 @@ export function TravelloProvider({ children }: { children: ReactNode }) {
     [defaultPrefs, store],
   );
 
-  const value = useMemo<TravelloContextValue>(
+  const value = useMemo<IliadContextValue>(
     () => ({ store, ready, profile, updateProfile, defaultPrefs, saveDefaultPrefs, saved, toggleSaved, status, forceMock, createTrip }),
     [store, ready, profile, updateProfile, defaultPrefs, saveDefaultPrefs, saved, toggleSaved, status, forceMock, createTrip],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-export function useTravello() {
+export function useIliad() {
   const v = useContext(Ctx);
-  if (!v) throw new Error("useTravello must be used inside <TravelloProvider>");
+  if (!v) throw new Error("useIliad must be used inside <IliadProvider>");
   return v;
 }

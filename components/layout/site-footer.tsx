@@ -7,8 +7,8 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <Logo />
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Your personal AI travel concierge for South Africa. Tell Travello where you'd like to go and it handles flights, stays and cars.
+          <p className="mt-3 text-sm leading-snug text-muted-foreground">
+            Your personal AI travel concierge for South Africa. Tell Iliad where you'd like to go and it handles flights, stays and cars.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-10 text-sm sm:grid-cols-3">
@@ -32,7 +32,7 @@ export function SiteFooter() {
           </div>
         </div>
       </div>
-      <div className="border-t border-border py-5 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Travello · Photography via Wikimedia Commons</div>
+      <div className="border-t border-border py-5 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Iliad · Photography via Wikimedia Commons</div>
     </footer>
   );
 }

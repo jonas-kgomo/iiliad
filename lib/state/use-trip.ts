@@ -14,7 +14,7 @@ import {
   type Trip,
 } from "@/lib/wonderful/types";
 import { ApiError, apiClearSelection, apiSelectOptions, setForceMock, snapshotOf, streamChat } from "./api";
-import { useTravello } from "./provider";
+import { useIliad } from "./provider";
 
 export interface WorkspaceError {
   code: string;
@@ -140,7 +140,7 @@ function reducer(state: State, action: Action): State {
 }
 
 export function useTripWorkspace(tripId: string) {
-  const { store, saveDefaultPrefs, defaultPrefs } = useTravello();
+  const { store, saveDefaultPrefs, defaultPrefs } = useIliad();
   const [state, dispatch] = useReducer(reducer, initial);
   const tripRef = useRef<Trip | null>(null);
   const busyRef = useRef(false);
@@ -168,8 +168,8 @@ export function useTripWorkspace(tripId: string) {
     if (!state.trip) return;
     const t = setTimeout(() => {
       const trip = { ...state.trip!, updatedAt: new Date().toISOString() };
-      store.saveTrip(trip).catch((e) => console.warn("[travello] saveTrip failed", e));
-      store.saveMessages(trip.id, state.messages).catch((e) => console.warn("[travello] saveMessages failed", e));
+      store.saveTrip(trip).catch((e) => console.warn("[iliad] saveTrip failed", e));
+      store.saveMessages(trip.id, state.messages).catch((e) => console.warn("[iliad] saveMessages failed", e));
     }, state.busy ? 1200 : 350);
     return () => clearTimeout(t);
   }, [state.trip, state.messages, state.busy, store]);
@@ -205,7 +205,7 @@ export function useTripWorkspace(tripId: string) {
           const err = e instanceof ApiError ? e : null;
           dispatch({
             type: "error",
-            error: { code: err?.code ?? "network", message: err?.message ?? "Couldn't reach Travello. Check your connection and try again.", hint: err?.hint, recoverable: true },
+            error: { code: err?.code ?? "network", message: err?.message ?? "Couldn't reach Iliad. Check your connection and try again.", hint: err?.hint, recoverable: true },
           });
         }
       } finally {

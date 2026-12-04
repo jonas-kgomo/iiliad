@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Trip } from "@/lib/wonderful/types";
-import { useTravello } from "./provider";
+import { useIliad } from "./provider";
 
 /** Loads a single trip from the active store (localStorage or Supabase). */
 export function useStoredTrip(tripId: string) {
-  const { store } = useTravello();
+  const { store } = useIliad();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

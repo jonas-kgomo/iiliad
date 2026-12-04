@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatZar } from "@/lib/format";
 import { apiGetCheckout } from "@/lib/state/api";
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 import type { Checkout, CheckoutStatus } from "@/lib/wonderful/types";
 
 const OUTCOMES: { state: CheckoutStatus | "pending"; label: string; icon: React.ReactNode; variant: "brand" | "outline" | "danger"; hint: string }[] = [
@@ -31,7 +31,7 @@ export default function MockPaymentPage({ params }: { params: Promise<{ checkout
 function MockPayment({ params }: { params: Promise<{ checkoutId: string }> }) {
   const { checkoutId } = use(params);
   const tripId = useSearchParams().get("trip") ?? "";
-  const { status } = useTravello();
+  const { status } = useIliad();
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,13 +63,13 @@ function MockPayment({ params }: { params: Promise<{ checkoutId: string }> }) {
         {checkout ? <p className="font-serif text-5xl tabular-nums">{formatZar(checkout.amountZar)}</p> : <Skeleton className="mt-1 h-12 w-48" />}
         <p className="mt-1 break-all text-xs text-muted-foreground">Session {checkoutId.slice(0, 22)}…</p>
 
-        <p className="mt-5 rounded-2xl bg-muted px-4 py-3 text-[13px] text-muted-foreground">
-          This is a simulated payment page for development. No card is charged. Pick an outcome to see how Travello handles it.
+        <p className="mt-5 rounded-2xl bg-muted px-4 py-3 text-[13px] leading-snug text-muted-foreground">
+          This is a simulated payment page for development. No card is charged. Pick an outcome to see how Iliad handles it.
         </p>
 
         {live && (
-          <p role="alert" className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
-            Travello is in <b>live</b> mode. Real payments happen on the payment provider's page, not here — this simulator is disabled.
+          <p role="alert" className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-[13px] leading-snug text-amber-900">
+            Iliad is in <b>live</b> mode. Real payments happen on the payment provider's page, not here — this simulator is disabled.
           </p>
         )}
 
@@ -83,7 +83,7 @@ function MockPayment({ params }: { params: Promise<{ checkoutId: string }> }) {
               ) : (
                 <Link href={`/trips/${encodeURIComponent(tripId)}/checkout/${encodeURIComponent(checkoutId)}${o.state === "pending" ? "" : `?mockState=${o.state}`}`}>
                   {o.icon} {o.label}
-                  <span className="ml-auto hidden text-xs font-normal opacity-70 sm:inline">{o.hint}</span>
+                  <span className="ml-auto hidden text-xs opacity-70 sm:inline">{o.hint}</span>
                 </Link>
               )}
             </Button>

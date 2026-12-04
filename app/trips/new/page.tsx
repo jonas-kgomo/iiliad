@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useTravello } from "@/lib/state/provider";
+import { useIliad } from "@/lib/state/provider";
 
 /** Creates an empty trip using the traveller's saved preferences and drops them into the planner. */
 export default function NewTripPage() {
-  const { ready, createTrip } = useTravello();
+  const { ready, createTrip } = useIliad();
   const router = useRouter();
   const started = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export default function NewTripPage() {
       {error ? (
         <>
           <TriangleAlert className="size-8 text-amber-600" />
-          <p className="max-w-sm text-muted-foreground">{error}</p>
+          <p className="max-w-sm leading-snug text-muted-foreground">{error}</p>
           <Button variant="brand" onClick={() => location.reload()}>
             Try again
           </Button>

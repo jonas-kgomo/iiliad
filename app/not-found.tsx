@@ -9,7 +9,7 @@ export default function NotFound() {
         <Compass className="size-7" />
       </span>
       <h1 className="font-serif text-4xl">Off the map</h1>
-      <p className="mt-3 text-muted-foreground">We couldn't find that page. Let's get you back to somewhere beautiful.</p>
+      <p className="mt-3 leading-snug text-muted-foreground">We couldn't find that page. Let's get you back to somewhere beautiful.</p>
       <div className="mt-8 flex gap-3">
         <Button asChild variant="brand" size="lg">
           <Link href="/">Go home</Link>
