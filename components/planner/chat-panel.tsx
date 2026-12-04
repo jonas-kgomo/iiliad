@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Compass, History, Loader2, Plus, Settings2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,7 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<Trip[]>([]);
+  const prefsTriggerRef = useRef<HTMLButtonElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
 
@@ -109,6 +110,11 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
     onSend(t);
   }
 
+  function openPreferences(event: MouseEvent<HTMLButtonElement>) {
+    prefsTriggerRef.current = event.currentTarget;
+    setPrefsOpen(true);
+  }
+
   const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
 
   return (
@@ -126,13 +132,13 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
             <Button variant="ghost" size="icon-sm" aria-label="Conversation history" onClick={() => setHistoryOpen(true)}>
               <History />
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setPrefsOpen(true)}>
+            <Button variant="ghost" size="sm" aria-haspopup="dialog" onClick={openPreferences}>
               <Settings2 /> Preferences
             </Button>
           </div>
         </div>
         <div className="mt-3">
-          <PreferenceSummary prefs={trip.preferences} onOpen={() => setPrefsOpen(true)} />
+          <PreferenceSummary prefs={trip.preferences} onOpen={openPreferences} />
         </div>
       </div>
 
@@ -227,7 +233,15 @@ export function ChatPanel({ trip, messages, suggestions, busy, status, error, ct
       </div>
 
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent
+          className="max-w-md rounded-2xl"
+          onCloseAutoFocus={(event) => {
+            const trigger = prefsTriggerRef.current;
+            if (!trigger?.isConnected) return;
+            event.preventDefault();
+            trigger.focus();
+          }}
+        >
           <DialogTitle className="pr-8">Traveller preferences</DialogTitle>
           <DialogDescription className="mb-5 mt-1 text-sm text-muted-foreground">
             Write what matters to you. Iliad will use it in this trip’s chat.
