@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createClientFromEnv, readWonderfulEnv, WonderfulClient } from "../lib/wonderful/client.ts";
+
+const origin = "https://wonderful.example.test";
+const apiKey = "fixture-key";
+const agentId = "fixture-agent";
+const sessionId = "fixture/session";
+const cursor = "12345-0";
+const event = {
+  event_id: "fixture-event",
+  cursor: "12346-0",
+  speaker: "agent",
+  data: { type: "text", text: "Hello from the fixture." },
+};
+
+for (const { name, workspaceId, path } of [
+  { name: "workspace", workspaceId: " fixture/workspace ", path: "/api/workspace/fixture%2Fworkspace/v3/chat" },
+  { name: "legacy", path: "/api/v3/chat" },
+]) {
+  test(`${name}: create, send, hangup, poll, and SSE use the same chat base`, async () => {
+    const created = { session_id: sessionId, cursor };
+    const sent = { event_id: "fixture-send", status: "accepted" };
+    const polled = { events: [event], cursor: event.cursor, has_more: false };
+    const fixtures = [
+      () => Response.json(created, { status: 201 }),
+      () => Response.json(sent, { status: 202 }),
+      () => Response.json(sent, { status: 202 }),
+      () => Response.json(polled),
+      () => new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { "content-type": "text/event-stream" } }),
+    ];
+    const calls = [];
+    const client = new WonderfulClient({
+      baseUrl: `${origin}/`,
+      apiKey,
+      agentId,
+      workspaceId,
+      fetchImpl: async (url, init) => {
+        calls.push({ url, method: init.method, headers: new Headers(init.headers), body: init.body });
+        const fixture = fixtures.shift();
+        assert.ok(fixture, "Unexpected Wonderful request");
+        return fixture();
+      },
+    });
+
+    const metadata = { app: "travello" };
+    const first = { data: { type: "text", text: "Hello" }, metadata };
+    const followUp = { data: { type: "text", text: "What can I see in Cape Town?" }, metadata };
+    assert.deepEqual(await client.createSession(first), created);
+    assert.deepEqual(await client.sendMessage(sessionId, followUp), sent);
+    assert.deepEqual(await client.hangup(sessionId), sent);
+    assert.deepEqual(await client.pollEvents(sessionId, cursor, { block: 10 }), polled);
+    const streamed = [];
+    for await (const item of client.streamEvents(sessionId, cursor)) streamed.push(item);
+    assert.deepEqual(streamed, [event]);
+    assert.equal(fixtures.length, 0);
+
+    const chat = `${origin}${path}`;
+    const session = `${chat}/fixture%2Fsession`;
+    assert.deepEqual(calls.map(({ method, url }) => [method, url]), [
+      ["POST", chat], ["POST", session], ["POST", session],
+      ["GET", `${session}?cursor=${cursor}&block=10`],
+      ["GET", `${session}?cursor=${cursor}`],
+    ]);
+    assert.deepEqual(JSON.parse(calls[0].body), {
+      agent_id: agentId, source: "in_website", capabilities: { text_streaming: { protocol: 1 } }, ...first,
+    });
+    assert.deepEqual(JSON.parse(calls[1].body), followUp);
+    assert.deepEqual(JSON.parse(calls[2].body), { data: { type: "action", action: { type: "hangup" } } });
+    assert.equal(calls[3].body, undefined);
+    for (const { headers } of calls) assert.equal(headers.get("x-api-key"), apiKey);
+    assert.equal(calls[3].headers.get("content-type"), "application/json");
+    assert.equal(calls[4].headers.get("accept"), "text/event-stream");
+  });
+}
+
+test("server env selects scoped poll and legacy SSE unless overridden", async (t) => {
+  const env = {
+    WONDERFUL_MODE: "live",
+    WONDERFUL_API_URL: origin,
+    WONDERFUL_API_KEY: apiKey,
+    WONDERFUL_AGENT_ID: agentId,
+  };
+  const scoped = { ...env, WONDERFUL_WORKSPACE_ID: "fixture-workspace" };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ session_id: sessionId, cursor }));
+  const client = createClientFromEnv(readWonderfulEnv(scoped));
+  assert.equal(client.transport, "poll");
+  await client.createSession({});
+  assert.equal(fetch.mock.calls[0].arguments[0], `${origin}/api/workspace/fixture-workspace/v3/chat`);
+  assert.equal(createClientFromEnv(readWonderfulEnv(env)).transport, "sse");
+  assert.equal(createClientFromEnv(readWonderfulEnv({ ...env, WONDERFUL_WORKSPACE_ID: " " })).transport, "sse");
+  assert.equal(createClientFromEnv(readWonderfulEnv({ ...scoped, WONDERFUL_TRANSPORT: "SSE" })).transport, "sse");
+  assert.equal(createClientFromEnv(readWonderfulEnv({ ...env, WONDERFUL_TRANSPORT: "poll" })).transport, "poll");
+});

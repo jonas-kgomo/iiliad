@@ -3,11 +3,11 @@
  *
  * SERVER-SIDE ONLY — it holds the API key. Never import this from a client component.
  *
- * Endpoints (from the official docs — nothing here is guessed):
- *   POST /api/v3/chat                     create session   -> 201 { session_id, cursor }
- *   POST /api/v3/chat/{session_id}        send event       -> 202 { event_id, status }
- *   GET  /api/v3/chat/{session_id}        poll / long-poll -> 200 { events, cursor, has_more }
- *   GET  /api/v3/chat/{session_id}        Accept: text/event-stream (SSE)
+ * Chat base: /api/v3/chat or /api/workspace/{workspace_id}/v3/chat.
+ *   POST {chatBase}               create session   -> { session_id, cursor }
+ *   POST {chatBase}/{session_id}  send event       -> { event_id, status }
+ *   GET  {chatBase}/{session_id}  poll / long-poll -> { events, cursor, has_more }
+ *   GET  {chatBase}/{session_id}  Accept: text/event-stream (SSE)
  * Auth: `x-api-key` header on every request.
  * Errors: 400 invalid, 401 bad key, 403 missing permission, 404 agent/session not found,
  *         410 session ended, 5xx server.
@@ -92,10 +92,14 @@ export class WonderfulSessionEndedError extends WonderfulError {
   }
 }
 
+type WonderfulTransport = "poll" | "sse";
+
 export interface WonderfulClientConfig {
   baseUrl: string;
   apiKey: string;
   agentId: string;
+  workspaceId?: string;
+  transport?: WonderfulTransport;
   fetchImpl?: typeof fetch;
   /** per-request timeout for non-streaming calls */
   timeoutMs?: number;
@@ -131,14 +135,24 @@ export function errorForResponse(status: number, body: unknown): WonderfulError 
 
 export class WonderfulClient {
   private readonly base: string;
+  private readonly chatPath: string;
   private readonly fetchImpl: typeof fetch;
+  readonly transport: WonderfulTransport;
+
   constructor(private readonly cfg: WonderfulClientConfig) {
     this.base = cfg.baseUrl.replace(/\/+$/, "");
+    const workspaceId = cfg.workspaceId?.trim();
+    this.chatPath = workspaceId ? `/api/workspace/${encodeURIComponent(workspaceId)}/v3/chat` : "/api/v3/chat";
     this.fetchImpl = cfg.fetchImpl ?? fetch;
+    this.transport = cfg.transport ?? (workspaceId ? "poll" : "sse");
   }
 
   get agentId() {
     return this.cfg.agentId;
+  }
+
+  private sessionPath(sessionId: string): string {
+    return `${this.chatPath}/${encodeURIComponent(sessionId)}`;
   }
 
   private headers(extra?: Record<string, string>): Record<string, string> {
@@ -173,9 +187,9 @@ export class WonderfulClient {
     }
   }
 
-  /** POST /api/v3/chat */
+  /** Create a chat session. */
   createSession(req: Omit<StartSessionRequest, "agent_id" | "source"> & Partial<Pick<StartSessionRequest, "source">>): Promise<StartSessionResponse> {
-    return this.request<StartSessionResponse>("POST", "/api/v3/chat", {
+    return this.request<StartSessionResponse>("POST", this.chatPath, {
       agent_id: this.cfg.agentId,
       source: "in_website",
       capabilities: { text_streaming: { protocol: 1 } },
@@ -183,9 +197,9 @@ export class WonderfulClient {
     });
   }
 
-  /** POST /api/v3/chat/{id} */
+  /** Send an event to a chat session. */
   sendMessage(sessionId: string, req: SendMessageRequest): Promise<SendMessageResponse> {
-    return this.request<SendMessageResponse>("POST", `/api/v3/chat/${encodeURIComponent(sessionId)}`, req);
+    return this.request<SendMessageResponse>("POST", this.sessionPath(sessionId), req);
   }
 
   /** End the session politely. */
@@ -193,21 +207,21 @@ export class WonderfulClient {
     return this.sendMessage(sessionId, { data: { type: "action", action: { type: "hangup" } } });
   }
 
-  /** GET /api/v3/chat/{id}?cursor=&block= — JSON poll or long-poll (block ≤ 30s). */
+  /** JSON poll or long-poll (block ≤ 30s). */
   pollEvents(sessionId: string, cursor = "0-0", opts: { block?: number; limit?: number; signal?: AbortSignal } = {}): Promise<PollEventsResponse> {
     const q = new URLSearchParams({ cursor });
     if (opts.block) q.set("block", String(Math.min(30, opts.block)));
     if (opts.limit) q.set("limit", String(opts.limit));
-    return this.request<PollEventsResponse>("GET", `/api/v3/chat/${encodeURIComponent(sessionId)}?${q}`, undefined, opts.signal);
+    return this.request<PollEventsResponse>("GET", `${this.sessionPath(sessionId)}?${q}`, undefined, opts.signal);
   }
 
   /**
-   * GET /api/v3/chat/{id} with `Accept: text/event-stream` — fetch-based SSE
+   * GET the session with `Accept: text/event-stream` — fetch-based SSE
    * (browser EventSource can't send the x-api-key header).
    * Yields every event; the stream ends on a terminal action (end / forward).
    */
   async *streamEvents(sessionId: string, cursor = "0-0", signal?: AbortSignal): AsyncGenerator<ChatEvent> {
-    const res = await this.fetchImpl(`${this.base}/api/v3/chat/${encodeURIComponent(sessionId)}?cursor=${encodeURIComponent(cursor)}`, {
+    const res = await this.fetchImpl(`${this.base}${this.sessionPath(sessionId)}?cursor=${encodeURIComponent(cursor)}`, {
       method: "GET",
       headers: { "x-api-key": this.cfg.apiKey, Accept: "text/event-stream" },
       signal,
@@ -251,15 +265,20 @@ export interface WonderfulEnv {
   apiUrl: string;
   apiKey: string;
   agentId: string;
+  workspaceId?: string;
+  transport?: WonderfulTransport;
 }
 
 /** Reads server env. Never returns secrets to callers outside the server. */
 export function readWonderfulEnv(env: NodeJS.ProcessEnv = process.env): WonderfulEnv {
+  const transport = env.WONDERFUL_TRANSPORT?.toLowerCase();
   return {
     mode: (env.WONDERFUL_MODE ?? "mock").toLowerCase() === "live" ? "live" : "mock",
     apiUrl: env.WONDERFUL_API_URL || "https://sa-hackathon.api.demo.wonderful.ai",
     apiKey: env.WONDERFUL_API_KEY ?? "",
     agentId: env.WONDERFUL_AGENT_ID ?? "",
+    workspaceId: env.WONDERFUL_WORKSPACE_ID,
+    transport: transport === "poll" || transport === "sse" ? transport : undefined,
   };
 }
 
@@ -269,5 +288,11 @@ export function createClientFromEnv(env: WonderfulEnv = readWonderfulEnv()): Won
   if (!env.agentId) missing.push("WONDERFUL_AGENT_ID");
   if (!env.apiUrl) missing.push("WONDERFUL_API_URL");
   if (missing.length) throw new WonderfulConfigError(missing);
-  return new WonderfulClient({ baseUrl: env.apiUrl, apiKey: env.apiKey, agentId: env.agentId });
+  return new WonderfulClient({
+    baseUrl: env.apiUrl,
+    apiKey: env.apiKey,
+    agentId: env.agentId,
+    workspaceId: env.workspaceId,
+    transport: env.transport,
+  });
 }

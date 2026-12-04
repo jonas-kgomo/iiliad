@@ -277,8 +277,7 @@ function buildMetadata(req: ChatRequest, extra: Record<string, unknown> = {}) {
 }
 
 async function* eventFeed(client: WonderfulClient, sessionId: string, cursor: string, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
-  const transport = (process.env.WONDERFUL_TRANSPORT ?? "sse").toLowerCase();
-  if (transport === "poll") {
+  if (client.transport === "poll") {
     let c = cursor;
     while (!signal?.aborted) {
       const res = await client.pollEvents(sessionId, c, { block: 10, signal });
