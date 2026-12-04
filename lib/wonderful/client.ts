@@ -4,7 +4,7 @@
  * SERVER-SIDE ONLY — it holds the API key. Never import this from a client component.
  *
  * Chat base: /api/v3/chat or /api/workspace/{workspace_id}/v3/chat.
- *   POST {chatBase}               create session   -> { session_id, cursor }
+ *   POST {chatBase}               create session   -> { status, data: { session_id, cursor } } or legacy flat shape
  *   POST {chatBase}/{session_id}  send event       -> { event_id, status }
  *   GET  {chatBase}/{session_id}  poll / long-poll -> { events, cursor, has_more }
  *   GET  {chatBase}/{session_id}  Accept: text/event-stream (SSE)
@@ -186,9 +186,23 @@ function createResponseContentType(header: string | null): string {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+function readCreatedSession(result: Record<string, unknown> | undefined): StartSessionResponse | undefined {
+  if (typeof result?.session_id !== "string" || !result.session_id.trim()) return undefined;
+  return {
+    session_id: result.session_id,
+    cursor: typeof result.cursor === "string" && result.cursor ? result.cursor : "0-0",
+  };
+}
+
 function parseCreatedSession(body: unknown, res: Response): StartSessionResponse {
-  const result = body !== null && typeof body === "object" ? body as Record<string, unknown> : undefined;
-  if (typeof result?.session_id !== "string" || !result.session_id.trim()) {
+  const root = asRecord(body);
+  const result = readCreatedSession(root) ??
+    (typeof root?.status === "number" ? readCreatedSession(asRecord(root.data)) : undefined);
+  if (!result) {
     console.warn(`wonderful.chat.create.invalid_response ${JSON.stringify({
       status: res.status,
       contentType: createResponseContentType(res.headers.get("content-type")),
@@ -197,13 +211,10 @@ function parseCreatedSession(body: unknown, res: Response): StartSessionResponse
     throw new WonderfulError("Wonderful did not return a session ID when creating the chat.", {
       status: 502,
       code: "invalid_create_response",
-      hint: "Check the Wonderful create-session response for a non-empty session_id.",
+      hint: "Check the Wonderful create-session response for a non-empty session_id in the data envelope or the legacy flat response.",
     });
   }
-  return {
-    session_id: result.session_id,
-    cursor: typeof result.cursor === "string" && result.cursor ? result.cursor : "0-0",
-  };
+  return result;
 }
 
 function messageOf(body: unknown): string {
