@@ -18,7 +18,7 @@ interface IliadContextValue {
   toggleSaved: (slug: string) => Promise<void>;
   status: WonderfulStatus | null;
   forceMock: boolean;
-  createTrip: (opts?: { title?: string; prompt?: string; preferences?: Partial<TravellerPreferences>; groupCode?: string }) => Promise<Trip>;
+  createTrip: (opts?: { title?: string; prompt?: string; preferences?: Partial<TravellerPreferences>; groupCode?: string; sampleParty?: true }) => Promise<Trip>;
 }
 
 const Ctx = createContext<IliadContextValue | null>(null);
@@ -124,6 +124,7 @@ export function IliadProvider({ children }: { children: ReactNode }) {
         };
       }
       trip.pendingPrompt = opts.prompt;
+      if (opts.sampleParty) trip.sampleParty = true;
       await store.saveTrip(trip);
       return trip;
     },

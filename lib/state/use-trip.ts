@@ -211,9 +211,9 @@ export function useTripWorkspace(tripId: string) {
       } finally {
         busyRef.current = false;
         dispatch({ type: "busy", busy: false });
-        // preferences the concierge picked up from chat follow the traveller too
+        // Preferences from the sample trip must not become the traveller's own defaults.
         setTimeout(() => {
-          if (tripRef.current) void saveDefaultsRef.current(tripRef.current.preferences);
+          if (tripRef.current && !tripRef.current.sampleParty) void saveDefaultsRef.current(tripRef.current.preferences);
         }, 0);
       }
     },

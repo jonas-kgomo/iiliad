@@ -338,6 +338,8 @@ export interface Trip {
   itinerary: ItineraryDay[];
   /** Set when a group plan produced this trip */
   groupCode?: string;
+  /** Show synthetic traveller profiles for the landing-page example. */
+  sampleParty?: true;
   checkoutId?: string;
   bookingReference?: string;
   /** Prompt waiting to be sent when the workspace opens (set by the hero form). */

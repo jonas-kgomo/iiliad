@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useIliad } from "@/lib/state/provider";
+import { samplePartySize } from "@/lib/travel-party";
 
 const GROUP_EXAMPLE = "Plan a five-day trip from Johannesburg to Cape Town for four friends next month. Our total budget is R30,000. We’d like direct flights, a hotel with breakfast, beach walks and good food.";
 
@@ -17,6 +18,7 @@ export function PlannerForm({ onLeaving }: { onLeaving?: () => void }) {
   const { createTrip } = useIliad();
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
+  const [usingExample, setUsingExample] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,7 +28,13 @@ export function PlannerForm({ onLeaving }: { onLeaving?: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const trip = await createTrip({ prompt: text.trim() || undefined, title: "New trip" });
+      const prompt = text.trim();
+      const size = usingExample ? samplePartySize(prompt) : undefined;
+      const trip = await createTrip({
+        prompt: prompt || undefined,
+        title: "New trip",
+        ...(size === undefined ? {} : { sampleParty: true, preferences: { travellers: size } }),
+      });
       onLeaving?.();
       if (!reduce) await new Promise((resolve) => setTimeout(resolve, 650));
       router.push(`/trips/${trip.id}`);
@@ -47,7 +55,10 @@ export function PlannerForm({ onLeaving }: { onLeaving?: () => void }) {
         id="trip-prompt"
         aria-describedby="trip-prompt-help"
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+          if (!event.target.value.trim()) setUsingExample(false);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
             event.preventDefault();
@@ -67,6 +78,7 @@ export function PlannerForm({ onLeaving }: { onLeaving?: () => void }) {
           disabled={busy}
           onClick={() => {
             setText(GROUP_EXAMPLE);
+            setUsingExample(true);
             promptRef.current?.focus();
           }}
         >
