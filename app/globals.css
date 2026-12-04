@@ -65,6 +65,11 @@
   color-scheme: light;
 }
 
+/* Shapes retain their border radius in browsers without corner-shape support. */
+@utility squircle {
+  corner-shape: squircle;
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
