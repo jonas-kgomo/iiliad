@@ -127,6 +127,85 @@ async function readBody(res: Response): Promise<unknown> {
   }
 }
 
+// Never enumerate upstream keys: they may contain identifiers or arbitrary user data.
+const createFields = [
+  "session_id", "sessionId", "sessionID", "chat_id", "chatId", "conversation_id", "conversationId",
+  "id", "cursor", "next_cursor", "nextCursor", "event_id", "eventId", "status", "success", "error", "message",
+] as const;
+const createContainers = ["data", "result", "session", "chat", "conversation", "response", "payload", "body"] as const;
+const maxCreateShapeFields = 32;
+
+function shapeType(value: unknown): string {
+  if (value === undefined) return "missing";
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  return typeof value;
+}
+
+function createResponseShape(body: unknown) {
+  const fields: Record<string, string> = {};
+  let count = 0;
+  let truncated = false;
+  function visit(value: unknown, path = "", depth = 0) {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return;
+    const obj = value as Record<string, unknown>;
+    for (const key of [...createFields, ...createContainers]) {
+      if (!Object.hasOwn(obj, key)) continue;
+      if (count === maxCreateShapeFields) {
+        truncated = true;
+        return;
+      }
+      const field = `${path}${key}`;
+      fields[field] = shapeType(obj[key]);
+      count++;
+      if (depth < 2 && createContainers.some((container) => container === key)) {
+        visit(obj[key], `${field}.`, depth + 1);
+        if (truncated) return;
+      }
+    }
+  }
+  visit(body);
+  return { bodyType: shapeType(body), fields, truncated };
+}
+
+function createResponseContentType(header: string | null): string {
+  const mediaType = header?.split(";", 1)[0].trim().toLowerCase();
+  switch (mediaType) {
+    case "application/json":
+    case "application/problem+json":
+    case "application/octet-stream":
+    case "text/html":
+    case "text/plain":
+    case "text/event-stream":
+      return mediaType;
+    case undefined:
+    case "":
+      return "missing";
+    default:
+      return mediaType.endsWith("+json") ? "other-json" : "other";
+  }
+}
+
+function parseCreatedSession(body: unknown, res: Response): StartSessionResponse {
+  const result = body !== null && typeof body === "object" ? body as Record<string, unknown> : undefined;
+  if (typeof result?.session_id !== "string" || !result.session_id.trim()) {
+    console.warn(`wonderful.chat.create.invalid_response ${JSON.stringify({
+      status: res.status,
+      contentType: createResponseContentType(res.headers.get("content-type")),
+      ...createResponseShape(body),
+    })}`);
+    throw new WonderfulError("Wonderful did not return a session ID when creating the chat.", {
+      status: 502,
+      code: "invalid_create_response",
+      hint: "Check the Wonderful create-session response for a non-empty session_id.",
+    });
+  }
+  return {
+    session_id: result.session_id,
+    cursor: typeof result.cursor === "string" && result.cursor ? result.cursor : "0-0",
+  };
+}
+
 function messageOf(body: unknown): string {
   if (!body) return "";
   if (typeof body === "string") return body.slice(0, 300);
@@ -171,7 +250,14 @@ export class WonderfulClient {
     return { "x-api-key": this.cfg.apiKey, "Content-Type": "application/json", ...extra };
   }
 
-  private async request<T>(operation: WonderfulOperation, method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  private async request<T>(
+    operation: WonderfulOperation,
+    method: string,
+    path: string,
+    body?: unknown,
+    signal?: AbortSignal,
+    decode?: (body: unknown, res: Response) => T,
+  ): Promise<T> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.cfg.timeoutMs ?? 20_000);
     const onAbort = () => ctrl.abort();
@@ -186,7 +272,7 @@ export class WonderfulClient {
       });
       const parsed = await readBody(res);
       if (!res.ok) throw errorForResponse(res.status, parsed, operation);
-      return parsed as T;
+      return decode ? decode(parsed, res) : parsed as T;
     } catch (e) {
       if (e instanceof WonderfulError) throw e;
       if ((e as Error).name === "AbortError") {
@@ -200,25 +286,13 @@ export class WonderfulClient {
   }
 
   /** Create a chat session. */
-  async createSession(req: Omit<StartSessionRequest, "agent_id" | "source"> & Partial<Pick<StartSessionRequest, "source">>): Promise<StartSessionResponse> {
-    const body = await this.request<unknown>("create", "POST", this.chatPath, {
+  createSession(req: Omit<StartSessionRequest, "agent_id" | "source"> & Partial<Pick<StartSessionRequest, "source">>): Promise<StartSessionResponse> {
+    return this.request("create", "POST", this.chatPath, {
       agent_id: this.cfg.agentId,
       source: "in_website",
       capabilities: { text_streaming: { protocol: 1 } },
       ...req,
-    });
-    const result = body !== null && typeof body === "object" ? body as Record<string, unknown> : undefined;
-    if (typeof result?.session_id !== "string" || !result.session_id.trim()) {
-      throw new WonderfulError("Wonderful did not return a session ID when creating the chat.", {
-        status: 502,
-        code: "invalid_create_response",
-        hint: "Check the Wonderful create-session response for a non-empty session_id.",
-      });
-    }
-    return {
-      session_id: result.session_id,
-      cursor: typeof result.cursor === "string" && result.cursor ? result.cursor : "0-0",
-    };
+    }, undefined, parseCreatedSession);
   }
 
   /** Send an event to a chat session. */
