@@ -23,7 +23,7 @@ export default function HomePage() {
             </h2>
             <p className="mt-3 max-w-xl leading-snug text-muted-foreground">From the Atlantic seaboard to the Big Five at dawn — start with a destination, or just tell Iliad what you're after.</p>
           </div>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="self-start rounded-xl squircle sm:self-auto">
             <Link href="/explore">
               See all destinations <ArrowRight />
             </Link>
@@ -49,9 +49,9 @@ export default function HomePage() {
               { icon: Plane, title: "Compare live", body: "Flights, stays and cars appear as you chat. Tap to select, refine to taste." },
               { icon: Wallet, title: "Approve & pay", body: "Review every line item, then confirm. Nothing is charged until you say so." },
             ].map((s, i) => (
-              <li key={s.title} className="rounded-3xl bg-white p-6 shadow-soft">
+              <li key={s.title} className="rounded-2xl bg-white p-6 shadow-soft squircle">
                 <div className="flex items-center justify-between">
-                  <StepBadge n={i + 1} />
+                  <StepBadge n={i + 1} className="rounded-lg squircle" />
                   <s.icon className="size-5 text-brand-600" />
                 </div>
                 <h3 className="mt-5 text-lg font-semibold">{s.title}</h3>
@@ -63,23 +63,21 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
-        <div className="relative overflow-hidden rounded-[2rem] bg-brand-700 px-8 py-14 text-white sm:px-14">
+        <div className="relative overflow-hidden rounded-[2rem] bg-brand-700 px-8 py-14 text-white squircle sm:px-14">
           <div className="relative z-10 max-w-xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium">
+            <span className="inline-flex items-center gap-2 rounded-lg bg-white/15 px-3 py-1 text-xs font-medium squircle">
               <Users className="size-3.5" /> Group travel
             </span>
             <h2 className="mt-4 font-serif text-4xl sm:text-5xl">Travelling with friends?</h2>
             <p className="mt-4 leading-snug text-white/80">
               Share one link. Everyone adds their own dates, destination wishes and must-haves. Iliad finds the dates that work and recommends trips that satisfy the whole group — and individual budgets always stay private.
             </p>
-            <Button asChild size="lg" className="mt-8 bg-white text-charcoal hover:bg-brand-50">
+            <Button asChild size="lg" className="mt-8 rounded-xl bg-white text-charcoal squircle hover:bg-brand-50">
               <Link href="/group/new">
                 Start a group trip <ArrowRight />
               </Link>
             </Button>
           </div>
-          <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-brand-600/60" aria-hidden />
-          <div className="pointer-events-none absolute -bottom-32 right-24 size-72 rounded-full bg-brand-800/60" aria-hidden />
         </div>
       </section>
       <SiteFooter />

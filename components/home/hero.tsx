@@ -1,26 +1,42 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
-import { PhotoTile } from "@/components/widgets/photo-tile";
-import { IMAGES } from "@/lib/destinations";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { PlannerForm } from "./planner-form";
 
-function Float({ children, delay = 0, amplitude = 6, duration = 8, className }: { children: React.ReactNode; delay?: number; amplitude?: number; duration?: number; className?: string }) {
-  const reduce = useReducedMotion();
+function CoastPhoto() {
   return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 20, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ delay: 0.3 + delay, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <motion.div animate={reduce ? undefined : { y: [0, -amplitude, 0] }} transition={{ duration, repeat: Infinity, ease: "easeInOut", delay }}>
-        {children}
-      </motion.div>
-    </motion.div>
+    <figure className="relative mx-auto aspect-[1.65] w-full max-w-[23rem] overflow-hidden rounded-[1.75rem] bg-brand-100 squircle lg:aspect-[1.12] lg:max-w-[21rem]">
+      <Image
+        src="/images/capetown-camps.jpg"
+        alt="Turquoise water and white sand on the Cape Town coast"
+        fill
+        sizes="(max-width: 432px) calc(100vw - 40px), (max-width: 1023px) 368px, 336px"
+        className="object-cover"
+      />
+      <figcaption className="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4">
+        <Link
+          href="/explore/cape-town"
+          className="group inline-flex max-w-full items-center gap-3 rounded-xl bg-white py-1.5 pl-1.5 pr-3.5 text-left shadow-soft squircle focus-visible:outline-white"
+        >
+          <Image
+            src="/images/capetown-hero.jpg"
+            alt=""
+            width={48}
+            height={44}
+            className="h-10 w-12 shrink-0 rounded-lg object-cover squircle"
+          />
+          <span>
+            <span className="block text-sm font-semibold">Cape Town</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">Western Cape</span>
+          </span>
+          <ArrowUpRight aria-hidden="true" className="ml-1 size-4 shrink-0 text-brand-700 transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
+        </Link>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -29,50 +45,33 @@ export function Hero() {
   const reduce = useReducedMotion();
 
   return (
-    <section className="relative isolate overflow-hidden bg-tint/35">
-      <div className="relative mx-auto max-w-7xl px-5 pb-16 pt-28 sm:px-6 sm:pb-24 sm:pt-32">
+    <section className="relative isolate overflow-hidden bg-tint/45">
+      <div className="mx-auto max-w-[67rem] px-5 pb-12 pt-24 sm:px-6 sm:pb-16 sm:pt-28 lg:pb-24 lg:pt-32">
         <motion.div
-          animate={leaving ? { opacity: 0, y: -24, scale: 0.98 } : { opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.5, ease: "easeInOut" }}
-          className="relative z-10 mx-auto max-w-xl text-center"
+          animate={leaving && !reduce ? { opacity: 0, y: -16 } : { opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: "easeInOut" }}
+          className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12"
         >
-          <motion.h1
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.05 }}
-            className="font-serif text-[clamp(3rem,8vw,5.5rem)] leading-[0.98] text-foreground"
-          >
-            Where to next?
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.15 }}
-            className="mx-auto mt-4 max-w-md text-base text-muted-foreground sm:text-lg"
-          >
-            Plan a trip through South Africa in your own words.
-          </motion.p>
-
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.25 }} className="mt-8 sm:mt-10">
-            <PlannerForm onLeaving={() => setLeaving(true)} />
-            <p className="mt-4 text-sm text-muted-foreground">
-              Powered by <span className="font-semibold text-brand-800">Wonderful Assistant</span>
+          <div className="mx-auto w-full max-w-xl lg:mx-0">
+            <h1 className="font-serif text-[clamp(2.65rem,6.4vw,4.75rem)] leading-none">
+              Where to next?
+            </h1>
+            <p className="mt-3 max-w-md text-base leading-snug text-muted-foreground sm:text-lg">
+              Plan a trip through South Africa in your own words.
             </p>
-          </motion.div>
-
-          <Link href="/explore" className="mt-8 inline-flex items-center gap-1.5 text-sm text-brand-700 underline-offset-4 hover:underline">
-            Or explore South Africa first <ArrowRight className="size-4" />
-          </Link>
-        </motion.div>
-
-        {/* Decorative photos leave the planner clear and centered. */}
-        <motion.div animate={leaving ? { opacity: 0 } : { opacity: 1 }} transition={{ duration: 0.4 }} className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden>
-          <Float className="absolute left-6 top-36 xl:left-12" delay={0.1}>
-            <PhotoTile image={IMAGES.krugerElephant} size={128} rotate={-6} sizes="128px" caption="Kruger" />
-          </Float>
-          <Float className="absolute right-6 top-40 xl:right-16" delay={0.2} amplitude={8} duration={9}>
-            <PhotoTile image={IMAGES.durban} size={120} rotate={6} sizes="120px" caption="Durban" />
-          </Float>
+            <div className="mt-6 sm:mt-8 [&>form]:squircle [&_textarea]:squircle [&_button[type=submit]]:rounded-xl [&_button[type=submit]]:squircle">
+              <PlannerForm onLeaving={() => setLeaving(true)} />
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+              <p className="text-muted-foreground">
+                Powered by <span className="font-semibold text-brand-800">Wonderful Assistant</span>
+              </p>
+              <Link href="/explore" className="inline-flex items-center gap-1.5 py-1 text-brand-700 underline-offset-4 hover:underline">
+                Explore South Africa <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </div>
+          </div>
+          <CoastPhoto />
         </motion.div>
       </div>
 

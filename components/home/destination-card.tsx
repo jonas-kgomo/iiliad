@@ -38,7 +38,7 @@ export function DestinationCard({ destination: d, className, index = 0, priority
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.6, delay: index * 0.07, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("group relative isolate overflow-hidden rounded-3xl bg-muted", className)}
+      className={cn("group relative isolate overflow-hidden rounded-3xl bg-muted squircle", className)}
     >
       <Image
         src={d.image}
@@ -50,15 +50,15 @@ export function DestinationCard({ destination: d, className, index = 0, priority
       />
       <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/55 via-black/15 to-transparent" aria-hidden />
       <Link href={`/explore/${d.slug}`} className="absolute inset-0 z-10" aria-label={`Explore ${d.name}`} />
-      <SaveButton slug={d.slug} name={d.name} className="absolute right-4 top-4" />
+      <SaveButton slug={d.slug} name={d.name} className="absolute right-4 top-4 rounded-xl squircle" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 p-5 sm:p-6">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wider text-white/75">{d.region}</p>
           <h3 className="mt-1 font-serif text-3xl leading-tight text-white sm:text-[32px]">{d.name}</h3>
           <p className="mt-1 line-clamp-1 text-sm text-white/85">{d.tagline}</p>
-          <p className="mt-2 inline-flex rounded-full bg-white/20 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">{d.fromJnb}</p>
+          <p className="mt-2 inline-flex rounded-md bg-white/20 px-2.5 py-1 text-xs font-medium text-white backdrop-blur squircle">{d.fromJnb}</p>
         </div>
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-charcoal transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-charcoal squircle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
           <ArrowUpRight className="size-5" />
         </span>
       </div>
